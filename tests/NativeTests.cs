@@ -41,6 +41,44 @@ internal class NativeTests {
         }
         return true;
     }
+    // Exercise a real picker dialog on a disposable hosted runner. Its only input
+    // is a synthetic bitmap. No screen reads or system-wide mouse events are needed.
+    static void CheckPicker() {
+        using (var bitmap = new Bitmap(560, 330)) using (
+            var picker = new DesktopPicker(
+                bitmap,
+                new Rectangle(0, 0, 560, 330))) using (var guard =
+                                                           new System.Windows.Forms.Timer { Interval = 4500 }) {
+            guard.Tick += (s, e) => picker.Close();
+            picker.Shown += (s, e) => {
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                Action<string, int, int> mouse = (method, x, y) =>
+                    typeof(Control)
+                        .GetMethod(method, flags)
+                        .Invoke(picker, new object[] { new MouseEventArgs(MouseButtons.Left, 1, x, y, 0) });
+                mouse("OnMouseDown", 500, 280);
+                mouse("OnMouseMove", 50, 40);
+                picker.Refresh();
+                mouse("OnMouseUp", 50, 40);
+            };
+            guard.Start();
+            Assert(picker.ShowDialog() == DialogResult.OK,
+                   "Desktop picker drag and release on synthetic image");
+        }
+        using (var bitmap = new Bitmap(400, 200)) using (var view = new DesktopResult(bitmap)) {
+            var example = new Reading("x 42", new[] { new[] { "x", "42" }, new[] { "y", "50" } });
+            view.Apply(example);
+            var grid = view.Controls.OfType<DataGridView>().Single();
+            grid[1, 0].Value = "100";
+            var copy = view.Controls.OfType<Button>().Single(button => button.Text == "复制表格");
+            // Call the control action locally without sending input to another process.
+            typeof(Control)
+                .GetMethod("OnClick",
+                           System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(copy, new object[] { EventArgs.Empty });
+            Assert(Clipboard.GetText() == "x\t100\r\ny\t50", "Desktop table correction and clipboard copy");
+        }
+    }
     static void CheckLayout() {
         var area =
             DesktopPicker.RegionFor(new Point(180, 95), new Point(-30, 45), new Rectangle(0, 0, 120, 100));
@@ -84,6 +122,7 @@ internal class NativeTests {
             }
             CheckLayout();
             if (hosted) {
+                CheckPicker();
                 string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OmniCopy.exe");
                 Setup.InstallFrom(executable);
                 Assert(File.Exists(Program.Installed) &&

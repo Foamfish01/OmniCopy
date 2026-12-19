@@ -1,0 +1,38 @@
+name: 报告问题
+description: 描述框选、提取、粘贴或安装中的具体问题
+body:
+  - type: markdown
+    attributes:
+      value: 请用虚构数据或公开网页复现。不要分享个人截图、私密网址、账户信息或剪贴板记录。
+  - type: input
+    id: version
+    attributes:
+      label: 版本和环境
+      placeholder: OmniCopy 0.1.0，Windows 11，Edge
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 哪个环节
+      options:
+        - 安装和连接
+        - 网页框选与导出
+        - 智能粘贴
+        - 桌面框选与 OCR
+        - 官网和文档
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 请说明框选范围、目标程序和操作顺序
+    validations:
+      required: true
+  - type: textarea
+    id: difference
+    attributes:
+      label: 实际结果与预期
+    validations:
+      required: true
