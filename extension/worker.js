@@ -42,6 +42,10 @@ async function respond(m,sender){
     await chrome.scripting.executeScript({target:{tabId:sender.tab.id},files:['capture.js']});
     return {ok:true};
   }
+  if(m.action==='ocr'){
+    try{return await chrome.runtime.sendNativeMessage(HOST,{id:1,ocr:m.lang,shot:m.shot})}
+    catch{return {ok:false,error:'无法连接 Windows 助手，请安装或更新后再试。'}}
+  }
   if(m.action==='smart')return sendNative(m.packet);
   if(m.action==='help'){await chrome.runtime.openOptionsPage();return {ok:true}}
   throw Error('未知操作');

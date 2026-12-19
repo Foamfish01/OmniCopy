@@ -7,6 +7,13 @@ $dist=Join-Path $root 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 $source=Get-ChildItem -LiteralPath (Join-Path $root native) -Filter '*.cs' | Select-Object -ExpandProperty FullName
 $common=@('/nologo','/codepage:65001','/optimize+','/platform:anycpu','/warn:4','/warnaserror+','/r:System.Web.Extensions.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Core.dll','/r:System.dll')
+$metadata=Join-Path $env:WINDIR 'System32\WinMetadata'
+foreach($part in @('Foundation','Media','Globalization','Storage','Graphics')){
+    $reference=Join-Path $metadata "Windows.$part.winmd"
+    $common+="/r:$reference"
+}
+$common+='/r:System.Runtime.dll'
+$common+='/r:System.Runtime.InteropServices.WindowsRuntime.dll'
 $addon=Join-Path $root 'extension'
 $resources=@('manifest.json','help.html','help.js','capture.js','worker.js','engine.js','zip.js','icons/16.png','icons/32.png','icons/48.png','icons/128.png')
 foreach($name in $resources){

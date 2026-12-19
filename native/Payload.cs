@@ -10,6 +10,7 @@ namespace OmniCopy {
     public sealed class Packet {
         public int id { get; set; }
         public bool ping { get; set; }
+        public string ocr { get; set; }
         public string shot { get; set; }
         public string[][] rows { get; set; }
         public string text { get; set; }
@@ -41,7 +42,7 @@ namespace OmniCopy {
         internal readonly Bitmap Shot;
         internal readonly string Plain,Sheet;
         internal readonly StringCollection Files=new StringCollection();
-        static byte[] Decode(string url,ref long pixels) {
+        internal static byte[] Decode(string url,ref long pixels) {
             const string prefix="data:image/png;base64,";
             if(url==null || !url.StartsWith(prefix,StringComparison.Ordinal))throw new InvalidDataException();
             byte[] bytes=Convert.FromBase64String(url.Substring(prefix.Length));

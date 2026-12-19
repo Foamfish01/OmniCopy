@@ -99,6 +99,9 @@ async function main(){
   const csv=(await download('保存 CSV')).toString();
   assert.ok(csv.includes('海报 1')&&csv.includes('/item/2')&&!csv.includes('/item/3'));
   await call('edit','Revised');
+  const xlsx=await download('保存 XLSX');
+  assert.ok(xlsx.includes('xl/worksheets/sheet1.xml') && xlsx.includes('Revised'));
+  if(process.env.OMNI_TEST_OUT)fs.writeFileSync(join(process.env.OMNI_TEST_OUT,'cards.xlsx'),xlsx);
   const edited=(await download('保存 CSV')).toString();
   assert.ok(edited.includes('Revised') && !edited.includes('¥19') && !edited.includes('价格'));
   await call('click','全选列');

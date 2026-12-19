@@ -62,6 +62,22 @@ internal class NativeTests {
                         Assert(key==null,"Unregistered "+browser);
                 Setup.InstallFrom(executable);
             }
+            if(Environment.GetEnvironmentVariable("OMNICOPY_TEST_OCR")=="yes"){
+                using(var sampleImage=new Bitmap(800,145))
+                using(var pen=Graphics.FromImage(sampleImage))
+                using(var encoded=new MemoryStream())
+                using(var typeface=new Font("Microsoft YaHei UI",28)){
+                    pen.Clear(Color.White);
+                    pen.DrawString("OmniCopy 2026",typeface,Brushes.Black,12,4);
+                    pen.DrawString("测试文字识别",typeface,Brushes.Black,12,64);
+                    sampleImage.Save(encoded,ImageFormat.Png);
+                    var task=System.Threading.Tasks.Task.Run(()=>Recognition.Read(encoded.ToArray(),"zh"));
+                    if(!task.Wait(TimeSpan.FromSeconds(10)))throw new TimeoutException();
+                    Console.WriteLine("Recognized: "+task.Result);
+                    Assert(task.Result.Contains("2026"),"OCR digits");
+                    Assert(task.Result.Contains("文字识别"),"OCR Chinese");
+                }
+            }
             string unpack=Path.Combine(cache,"test extension");
             Assert(Program.Unpack(unpack)==11 && File.Exists(Path.Combine(unpack,"icons","48.png")) &&
                 File.ReadAllText(Path.Combine(unpack,"manifest.json")).Contains("OmniCopy"),"Embedded extension extraction");

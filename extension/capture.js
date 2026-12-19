@@ -38,7 +38,7 @@ svg{flex-shrink:0;width:17px;height:17px;stroke:currentColor;stroke-width:1.8;st
 .preview td,.preview th{border:solid var(--line);border-width:0 1px 1px 0;padding:8px 12px;white-space:pre;max-width:290px;overflow:hidden;text-overflow:ellipsis;font-size:13px;cursor:text;text-align:left;font-weight:400}
 .preview th{position:sticky;top:0;z-index:1;background:var(--on);color:var(--blue);font-weight:600;text-align:center;padding:5px}
 .preview th label{display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
-input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor:pointer}
+select{background:var(--panel);color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:3px;font:inherit}input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor:pointer}
 .preview td.dim{color:var(--dim);opacity:.45;text-decoration:line-through;background:var(--surface)}
 .preview td[contenteditable=plaintext-only]:focus{outline:2px solid var(--blue);outline-offset:-2px;white-space:pre-wrap;overflow-wrap:anywhere}
 .preview textarea{resize:none;display:block;background:var(--panel);border:none;line-height:1.8;padding:16px;width:100%;height:100%}
@@ -119,7 +119,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor
       const screen=new Image();screen.src=data;await screen.decode();
       const crop=b=>render(screen,b.x*screen.width/w,b.y*screen.height/h,b.width*screen.width/w,b.height*screen.height/h,5000000);
       const loading=add(root,'div','tip','正在提取选区…');
-      result.size=Math.round(box.width)+' × '+Math.round(box.height)+' CSS px';
+      result.size=Math.round(box.width)+' × '+Math.round(box.height)+' 像素（网页）';
       result.shot=await crop(box);
       let remain=10000000;
       const encoded=[];
@@ -197,7 +197,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor
   function panel(data,quick){
     phase='show';host.style.setProperty('pointer-events','auto','important');
     const {rows,links,images,shot,kind}=data;
-    let text=data.text,active='shot';
+    let text=data.text,active='shot',ocrText='',language='',recognizing=false;
     const bg=add(root,'div','backdrop'),p=add(bg,'section','panel');
     p.role='dialog';p.ariaLabel='OmniCopy 框选结果';p.setAttribute('aria-modal','true');
     const top=add(p,'div','row head');
@@ -224,7 +224,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor
         const formats={};
         if(type==='shot'||type==='images')formats['image/png']=png(item||shot);
         else{
-          const raw=type==='rows'?engine.tsv(sheet()):type==='links'?engine.md(links):type==='url'?links.map(a=>a[1]).join('\n'):text;
+          const raw=type==='rows'?engine.tsv(sheet()):type==='links'?engine.md(links):type==='url'?links.map(a=>a[1]).join('\n'):type==='ocr'?ocrText:text;
           formats['text/plain']=new Blob([raw],{type:'text/plain'});
           if(type==='rows')formats['text/html']=new Blob([engine.html(sheet())],{type:'text/html'});
         }
@@ -237,7 +237,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor
       if(busy)return;
       busy=true;say('正在连接 Windows 助手…');
       try{
-        const packet={shot,rows:sheet().map(r=>r.map(engine.safe)),text:text||engine.md(links),images:chosen().map(i=>i.data)};
+        const packet={shot,rows:sheet().map(r=>r.map(engine.safe)),text:(active==='ocr'?ocrText:text)||ocrText||engine.md(links),images:chosen().map(i=>i.data)};
         if(JSON.stringify(packet).length>24000000)throw Error('选区数据过大，请缩小选区或单独导出。');
         const res=await msg({action:'smart',packet});
         if(res.missing){say('未连接 Windows 助手。请在「使用指南」中查看安装方法，也可直接复制或保存。',true);return}
@@ -260,8 +260,32 @@ input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor
     const describe=()=>{
       const message={shot:data.size+'　·　点击截图切换实际大小',rows:rows.length+' 行 × '+cols.filter(Boolean).length+' 列　·　点单元格编辑，勾选需要的列',
         images:'已选 '+chosen().length+' / '+images.length+' 张　·　点图复制，勾选后打包',
-        links:links.length+' 个链接　·　点击网址在新标签页打开',text:text.length+' 个字符　·　可直接修改'};
+        links:links.length+' 个链接　·　点击网址在新标签页打开',text:text.length+' 个字符　·　可直接修改',ocr:'由 Windows 本机识别，请核对文字'};
       meta.replaceChildren();add(meta,'span','',message[active]);add(meta,'span','spacer');
+      if(active==='shot'||active==='ocr'){
+        const languages=add(meta,'select');languages.ariaLabel='识别语言';
+        for(const [v,label] of [['','系统语言'],['zh','中文'],['en','英文']]){
+          const option=add(languages,'option','',label);option.value=v;
+        }
+        languages.value=language;languages.onchange=()=>{language=languages.value};
+        const read=btn(meta,recognizing?'识别中…':'识别文字',async()=>{
+          if(recognizing)return;
+          recognizing=true;read.disabled=true;read.textContent='识别中…';
+          try{
+            const response=await msg({action:'ocr',shot,lang:language});
+            if(abort.signal.aborted)return;
+            if(!response.ok)throw Error(response.error||'无法识别。');
+            if(!response.text?.trim())throw Error('没有识别到文字，请尝试其他语言或更清晰的选区。');
+            ocrText=response.text;
+            if(!tabs.querySelector('[data-name=ocr]')){
+              const button=btn(tabs,'OCR',()=>select('ocr'));
+              button.dataset.name='ocr';
+            }
+            select('ocr');
+          }catch(e){say(e.message,true)}
+          finally{recognizing=false;describe()}
+        },'ghost');read.disabled=recognizing;
+      }
       if(active==='rows' && cols.includes(false))btn(meta,'全选列',()=>{cols.fill(true);select('rows')},'ghost');
       if(active==='images' && selected.includes(false))btn(meta,'全选图片',()=>{selected.fill(true);select('images')},'ghost');
     };
@@ -311,20 +335,24 @@ input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor
           const a=add(entry,'a','',url);a.href=url;a.target='_blank';a.rel='noopener noreferrer';
         }
       }else{
-        const area=add(preview,'textarea');area.ariaLabel='识别的文字';area.value=text;
-        area.oninput=()=>{text=area.value;describe()};
+        const area=add(preview,'textarea');area.ariaLabel='识别的文字';area.value=name==='ocr'?ocrText:text;
+        area.oninput=()=>{if(name==='ocr')ocrText=area.value;else text=area.value;describe()};
       }
-      const ext={shot:'png',rows:'csv',images:'zip',links:'md',text:'txt'}[name];
+      const ext={shot:'png',rows:'csv',images:'zip',links:'md',text:'txt',ocr:'txt'}[name];
       btn(bottom,'保存 '+ext.toUpperCase(),async()=>{
         try{
           const blob=name==='shot'?png(shot):name==='images'?await omniZip(chosen().map(i=>({name:i.name,blob:png(i.data)}))):
-           new Blob([name==='rows'?engine.csv(sheet()):name==='links'?engine.md(links):text],{type:'text/plain;charset=utf-8'});
+           new Blob([name==='rows'?engine.csv(sheet()):name==='links'?engine.md(links):name==='ocr'?ocrText:text],{type:'text/plain;charset=utf-8'});
           download(blob,'OmniCopy-'+Date.now()+'.'+ext);
           say('已请求下载，请查看浏览器下载记录。');
         }catch(e){say(e.message,true)}
       }).prepend(symbol('save'));
+      if(name==='rows')btn(bottom,'保存 XLSX',async()=>{
+        try{download(await omniWorkbook(sheet(),kind!=='文字'),'OmniCopy-'+Date.now()+'.xlsx');say('已导出 Excel 工作簿。')}
+        catch(e){say('导出失败，请尝试 CSV。',true)}
+      }).prepend(symbol('save'));
       add(bottom,'span','spacer');
-      const labels={shot:'截图',rows:'表格',links:'Markdown',text:'文字'};
+      const labels={shot:'截图',rows:'表格',links:'Markdown',text:'文字',ocr:'识别文字'};
       if(name==='links')btn(bottom,'复制网址',()=>write('url'));
       if(name!=='images')btn(bottom,'复制'+labels[name],()=>write(name)).prepend(symbol('copy'));
       btn(bottom,'智能粘贴',()=>activate(false),'primary').prepend(symbol('smart'));
@@ -339,7 +367,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor
     listen(bg,'click',e=>{if(e.target===bg)close()});
     listen(p,'keydown',e=>{
       if(e.key==='Tab'){
-        const controls=[...p.querySelectorAll('button:enabled,input,a,textarea,[contenteditable]')],i=controls.indexOf(root.activeElement);
+        const controls=[...p.querySelectorAll('button:enabled,input,a,select,textarea,[contenteditable]')],i=controls.indexOf(root.activeElement);
         if(e.shiftKey && i===0){e.preventDefault();controls.at(-1).focus()}
         if(!e.shiftKey && i===controls.length-1){e.preventDefault();controls[0].focus()}
       }
