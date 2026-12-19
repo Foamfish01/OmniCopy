@@ -37,6 +37,34 @@ internal class NativeTests {
         bool isolated=hosted || Isolate();
         string cache=Path.Combine(Path.GetTempPath(),"omni-tests-"+Guid.NewGuid().ToString("N"));
         try{
+            if(Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER")=="yes"){
+                Application.EnableVisualStyles();
+                using(var form=new Setup())
+                using(var surface=new Panel{Size=form.ClientSize,BackColor=form.BackColor,Font=form.Font}){
+                    surface.Controls.AddRange(form.Controls.Cast<Control>().ToArray());
+                    surface.CreateControl();
+                    using(var bitmap=new Bitmap(surface.Width,surface.Height)){
+                        surface.DrawToBitmap(bitmap,new Rectangle(0,0,surface.Width,surface.Height));
+                        bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"setup.png"),ImageFormat.Png);
+                    }
+                }
+            }
+            if(hosted){
+                string executable=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"OmniCopy.exe");
+                Setup.InstallFrom(executable);
+                Assert(File.Exists(Program.Installed)&&File.Exists(Path.Combine(Program.Addon,"manifest.json")),"Native packaged install");
+                foreach(string browser in Program.Browsers)
+                    using(var key=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Setup.RegistryPath(browser)))
+                        Assert(key!=null&&File.Exists((string)key.GetValue("")),"Registered "+browser);
+                Setup.Unregister();
+                foreach(string browser in Program.Browsers)
+                    using(var key=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Setup.RegistryPath(browser)))
+                        Assert(key==null,"Unregistered "+browser);
+                Setup.InstallFrom(executable);
+            }
+            string unpack=Path.Combine(cache,"test extension");
+            Assert(Program.Unpack(unpack)==11 && File.Exists(Path.Combine(unpack,"icons","48.png")) &&
+                File.ReadAllText(Path.Combine(unpack,"manifest.json")).Contains("OmniCopy"),"Embedded extension extraction");
             Assert(Routing.Choose("EXCEL","")==Kind.Sheet && Routing.Choose("et","")==Kind.Sheet,"Excel and WPS");
             Assert(Routing.Choose("explorer","CabinetWClass")==Kind.Files && Routing.Choose("explorer","Shell_TrayWnd")==Kind.Picture,"Explorer and taskbar");
             Assert(Routing.Choose("Weixin","")==Kind.Picture && Routing.Choose("notepad","")==Kind.Text,"Chat and text");

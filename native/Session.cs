@@ -107,6 +107,10 @@ namespace OmniCopy {
                 while(true){
                     var packet=Program.Json().Deserialize<Packet>(Encoding.UTF8.GetString(ReadFrame(input)));
                     if(packet==null)break;
+                    if(packet.ping){
+                        Reply(packet.id,true,"");
+                        continue;
+                    }
                     try {
                         Program.CleanCache(false);
                         var next=new Selection(packet,Program.Cache);

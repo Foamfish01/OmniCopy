@@ -32,11 +32,17 @@
         (Math.max(r.top,box.y)+Math.min(r.bottom,bottom))/2);
       return !top || top===el || el.contains(top) || top.contains(el) || top.closest('a')?.contains(el);
     };
-    const links = new Map(), images=[], imgKeys = new Set(), lines=[], tables = new Map(), parts=[];
+    const links = new Map(), images=[], lines=[], tables = new Map(), parts=[];
     const walker = document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,{
       acceptNode(n){
         if(n.nodeType===3)return n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
         if(n.matches('script,style,template,noscript,input,textarea,select,option,iframe,[hidden],[contenteditable="true"]'))return NodeFilter.FILTER_REJECT;
+        // Prune offscreen list rows before measuring thousands of text ranges.
+        if (/^(LI|TR|ARTICLE|SECTION|P|DIV)$/.test(n.tagName) && n.childElementCount>0) {
+          const rect=n.getBoundingClientRect();
+          if(rect.width && rect.height && !hit(rect) && n.scrollHeight<=n.clientHeight+2 &&
+              n.scrollWidth<=n.clientWidth+2)return NodeFilter.FILTER_REJECT;
+        }
         return n.matches('img,a[href],td,th,[role=cell],[role=columnheader]')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;
       }
     });
@@ -49,7 +55,7 @@
         if(!p || p.isContentEditable)continue;
         range.selectNodeContents(n);
         const r=range.getBoundingClientRect();
-        if(!hit(r) || !p.checkVisibility?.({opacityProperty:true,visibilityProperty:true}) && p.checkVisibility)continue;
+        if(!hit(r) || (p.checkVisibility && !p.checkVisibility({opacityProperty:true,visibilityProperty:true})))continue;
         const rects=[...range.getClientRects()].filter(hit);
         if(!rects.length)continue;
         const clipped = r.left<box.x || r.top<box.y || r.right>right || r.bottom>bottom;
@@ -87,9 +93,9 @@
           }
         }else{
           const src=n.currentSrc||n.src,r=n.getBoundingClientRect();
-          if(!src||!n.naturalWidth||r.width<15||r.height<15||imgKeys.has(src))continue;
+          if(!src||!n.naturalWidth||r.width<15||r.height<15)continue;
           if(images.length===36){truncated=true;continue}
-          imgKeys.add(src);
+          if(n.closest('button') && !n.alt && r.width<32)continue;
           images.push({el:n,src:urlOf(src),name:n.alt||n.title||'',r});
         }
       }
@@ -108,19 +114,32 @@
           const bits=parts.filter(p=>el.contains(p.el));
           const inCard=images.filter(i=>el.contains(i.el));
           if(inCard.length>1)break;
-          const anchor=[...el.querySelectorAll('a[href]')].find(a=>links.has(a.href));
-          const titleLink=[...el.querySelectorAll('a[href]')].find(a=>links.has(a.href)&&a.innerText.trim());
+          const related=unique([el.closest('a[href]'),...el.querySelectorAll('a[href]')]).filter(a=>links.has(a.href));
+          const anchor=related[0],titleLink=related.find(a=>a.innerText.trim());
           const url=(titleLink||anchor)?.href||'';
           const text=bits.map(v=>v.s).join(' ');
           const price=text.match(pricePattern)?.[0]||'';
           const semantic=el.matches('article,li,[role=listitem],[data-omnicopy-card]');
           if(!price && !semantic && !el.matches('[class*="card" i],[class*="product" i]'))continue;
-          const name=norm(el.querySelector('[data-title]')?.innerText || titleLink?.title ||
+          const name=norm(bits.find(v=>v.el.closest('[data-title]'))?.s || titleLink?.title ||
             bits.find(p=>p.el.closest('h1,h2,h3,h4,h5,h6'))?.s || (titleLink && links.get(url)) ||
             img.name || bits.find(p=>!pricePattern.test(p.s))?.s);
           if(!name || used.has(el))break;
           used.add(el);records.push([name,price,url,img.src]);break;
         }
+      }
+      // Many catalogues have a repeated row with a heading and price but no image.
+      if(!records.length && anchors.length){
+        for(const [url,title] of anchors){
+          const matched=parts.find(v=>v.el.closest('a[href]')?.href===url);
+          const card=matched?.el.closest('article,li,[role=listitem],[data-omnicopy-card]');
+          if(!card || used.has(card))continue;
+          const rowText=parts.filter(v=>card.contains(v.el)).map(v=>v.s).join(' ');
+          const price=rowText.match(pricePattern)?.[0];
+          if(!price)continue;
+          used.add(card);records.push([title,price,url,'']);
+        }
+        if(records.length<anchors.length/2)records.length=0;
       }
       if(records.length){
         const heads=['标题','价格','链接','图片地址'];
@@ -130,7 +149,13 @@
       else if(images.length){rows=[['图片','地址'],...images.map((i,k)=>[i.name||'图片 '+(k+1),i.src])];kind='图片列表'}
       else rows=lines.map(s=>[s]);
     }
-    return {rows,links:anchors,images,text:lines.join('\n').slice(0,100000),kind,truncated};
+    const sources=new Set();
+    const distinct=images.filter(item=>{
+      const key=item.el.currentSrc||item.el.src;
+      if(sources.has(key))return false;
+      sources.add(key);return true;
+    });
+    return {rows,links:anchors,images:distinct,text:lines.join('\n').slice(0,100000),kind,truncated};
   }
   globalThis.OmniEngine={collect,safe,tsv,csv,md,html,escapeHTML};
 })();

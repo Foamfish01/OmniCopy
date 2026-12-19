@@ -13,7 +13,7 @@ const fixture=(port)=>'<!doctype html><meta charset="utf-8"><style>*{box-sizing:
 async function main(){
  const tmp=fs.mkdtempSync(join(os.tmpdir(),'omnicopy-'));
  const ext=join(tmp,'extension');
- fs.cpSync(join(root,'extension'),ext,{recursive:true});
+ fs.cpSync(process.env.OMNI_TEST_EXTENSION||join(root,'extension'),ext,{recursive:true});
  // A DevTools synthetic keypress cannot grant activeTab. Grant capture only in this throwaway copy.
  const manifest=JSON.parse(fs.readFileSync(join(ext,'manifest.json')));
  assert.equal(manifest.host_permissions,undefined);
@@ -44,7 +44,7 @@ async function main(){
    }
    const r=await chrome.scripting.executeScript({target:{tabId:tab.id},args:[cmd,param??null],func:(command,arg)=>{
     const shadow=chrome.dom.openOrClosedShadowRoot(document.documentElement.lastElementChild);
-    if(command==='read')return shadow?.querySelector(arg)?.innerText || '';
+    if(command==='read')return shadow?.querySelector(arg)?.value || shadow?.querySelector(arg)?.innerText || '';
     if(command==='click'){const b=[...shadow.querySelectorAll('button')].find(x=>x.textContent.startsWith(arg));if(!b)throw Error('Missing button: '+arg);b.click();return true}
     if(command==='inspect'){
       const owner=document.documentElement.lastElementChild;
@@ -53,11 +53,26 @@ async function main(){
       owner.style.setProperty('display','block','important');
       return {rows:clip.rows,links:clip.links,images:clip.images.length,text:clip.text,tsv:OmniEngine.tsv(clip.rows),csv:OmniEngine.csv(clip.rows),md:OmniEngine.md(clip.links)};
     }
+    if(command==='uncheck'){shadow.querySelector('figure input').click();return true}
+    if(command==='edit'){
+      const cell=shadow.querySelector('tr:nth-child(3) td:first-child');
+      cell.focus();cell.textContent=arg;cell.dispatchEvent(new Event('input'));cell.blur();
+      shadow.querySelector('th:nth-child(2) input').click();
+      return true;
+    }
     if(command==='shot'){const i=shadow.querySelector('.shot');return [i.naturalWidth,i.naturalHeight]}
     if(command==='state')return !!shadow?.querySelector('.mask');
    }});
    return r[0].result;
   },[command,arg]);
+  if(process.env.OMNI_TEST_EXTENSION){
+    const options=await ctx.newPage();
+    await options.goto(new URL('help.html',worker.url()).href);
+    await options.locator('#test').click();
+    await options.locator('#status').filter({hasText:'连接正常'}).waitFor({timeout:8000});
+    console.log('Packaged extension health check passed');
+    await options.close();await p.bringToFront();
+  }
   await call('start');
   assert.equal(await call('state'),true);
   const box={x:28,y:28,width:330,height:272};
@@ -83,15 +98,23 @@ async function main(){
   };
   const csv=(await download('保存 CSV')).toString();
   assert.ok(csv.includes('海报 1')&&csv.includes('/item/2')&&!csv.includes('/item/3'));
+  await call('edit','Revised');
+  const edited=(await download('保存 CSV')).toString();
+  assert.ok(edited.includes('Revised') && !edited.includes('¥19') && !edited.includes('价格'));
+  await call('click','全选列');
   await call('click','图片');
   const zip=await download('保存 ZIP');
   assert.equal(zip.readUInt32LE(0),0x04034b50);
   assert.equal(zip.readUInt16LE(zip.length-12),2);
   if(process.env.OMNI_TEST_OUT)fs.writeFileSync(join(process.env.OMNI_TEST_OUT,'images.zip'),zip);
+  await call('uncheck');
+  const subset=await download('保存 ZIP');
+  assert.equal(subset.readUInt16LE(subset.length-12),1);
+  await call('click','全选图片');
   await call('click','链接');
-  assert.ok((await call('read','pre')).includes('/item/1'));
+  assert.ok((await call('read','.url')).includes('/item/1'));
   await call('click','文字');
-  assert.ok(!(await call('read','pre')).includes('private'));
+  assert.ok(!(await call('read','textarea')).includes('private'));
   console.log('Screenshot crop, card bounds, CSV, ZIP, links, visible text OK');
   const rect=await p.locator('table').boundingBox();
   const native=await call('inspect',rect);
@@ -122,6 +145,13 @@ async function main(){
   await p.keyboard.press('Escape');
   assert.equal(await p.locator('html > div').count(),0);
   console.log('Reselect, cross-origin fallback, Esc teardown OK');
+  if(process.env.GITHUB_ACTIONS==='true' && process.env.RUNNER_ENVIRONMENT==='github-hosted' && process.env.OMNICOPY_DISPOSABLE_CLIPBOARD==='yes'){
+    await p.waitForTimeout(700);
+    await call('start');await p.keyboard.down('Control');
+    await drag(box);await p.keyboard.up('Control');await waitFor('.done');
+    assert.match(await call('read','.done'),/智能粘贴已就绪/);
+    console.log('Ctrl-drag quick capture passed');
+  }
  } finally {
    await ctx.close();server.close();
    if(tmp.startsWith(join(os.tmpdir(),'omnicopy-')))fs.rmSync(tmp,{recursive:true,force:true,maxRetries:3});

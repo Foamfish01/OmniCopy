@@ -9,6 +9,7 @@ using System.Collections.Specialized;
 namespace OmniCopy {
     public sealed class Packet {
         public int id { get; set; }
+        public bool ping { get; set; }
         public string shot { get; set; }
         public string[][] rows { get; set; }
         public string text { get; set; }

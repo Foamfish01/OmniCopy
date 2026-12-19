@@ -7,6 +7,12 @@ $dist=Join-Path $root 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 $source=Get-ChildItem -LiteralPath (Join-Path $root native) -Filter '*.cs' | Select-Object -ExpandProperty FullName
 $common=@('/nologo','/codepage:65001','/optimize+','/platform:anycpu','/warn:4','/warnaserror+','/r:System.Web.Extensions.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Core.dll','/r:System.dll')
+$addon=Join-Path $root 'extension'
+$resources=@('manifest.json','help.html','help.js','capture.js','worker.js','engine.js','zip.js','icons/16.png','icons/32.png','icons/48.png','icons/128.png')
+foreach($name in $resources){
+    $file=Join-Path $addon $name
+    $common+="/resource:$file,addon/$name"
+}
 $icon=Join-Path $root 'native\app.ico'
 $exe=Join-Path $dist 'OmniCopy.exe'
 $compileArgs=$common+@('/target:winexe',"/out:$exe","/win32icon:$icon")+$source
@@ -16,7 +22,7 @@ Write-Output "Built $exe"
 if($Test){
     $testExe=Join-Path $dist 'NativeTests.exe'
     $suite=Join-Path $root 'tests\NativeTests.cs'
-    $testArgs=$common+@('/target:exe',"/out:$testExe",'/main:NativeTests')+$source+@($suite)
+    $testArgs=$common+@('/target:exe',"/out:$testExe",'/main:NativeTests',"/win32icon:$icon")+$source+@($suite)
     & $compiler @testArgs
     if($LASTEXITCODE -ne 0){throw "Test compilation failed: $LASTEXITCODE"}
     & $testExe
