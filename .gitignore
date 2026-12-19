@@ -1,0 +1,13 @@
+/dist/
+/.temp/
+/node_modules/
+/qa-output/
+*.user
+*.log
+*.tmp
+*.pfx
+*.pem
+.env*
+.vs/
+.DS_Store
+Thumbs.db

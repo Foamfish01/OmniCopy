@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>使用 OmniCopy</title>
+<link rel="icon" href="icons/48.png">
+<style>
+body{margin:0 auto;max-width:720px;padding:48px 24px 80px;color:#182341;font:16px/1.85 "Segoe UI","Microsoft YaHei",sans-serif}
+img{vertical-align:middle;margin-right:10px}h1{font-size:28px}h2{font-size:21px;margin:32px 0 6px}kbd,code{background:#eef2fd;padding:3px 6px;border-radius:5px;overflow-wrap:anywhere}p{margin:8px 0}a{color:#2448e4}li{margin-bottom:10px}footer{border-top:1px solid #d9deec;margin-top:30px;padding-top:14px;font-size:14px}
+</style></head><body>
+<h1><img width="42" src="icons/48.png" alt="">OmniCopy 使用指南</h1>
+<p>请打开一个普通网页，再点浏览器工具栏里的 OmniCopy。浏览器设置页、扩展商店、内置 PDF 阅读器等受限页面无法框选。如果快捷键冲突，请在浏览器的扩展快捷键页面重新设置。</p>
+<h2>框一次，随时切换格式</h2>
+<ol><li>按 <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd>，拖动框选可见的网页内容。按 Esc 退出。</li>
+<li>在预览中检查数据。选「表格」复制到 Excel，选「截图」粘贴到聊天，或在「图片」中点击单张图、下载整包。建议先试<a href="https://foamfish01.github.io/OmniCopy/#demo">练习页</a>。</li>
+<li>直接复制需安全网页（HTTPS 或 localhost）。普通网页还可以保存文件。原生表格会优先提取，卡片按元素位置和价格推断，需核对结果。</li></ol>
+<h2>可选的 Windows 智能粘贴</h2>
+<p>从<a href="https://github.com/Foamfish01/OmniCopy/releases/latest">发布页</a>下载 Windows 包，解压，运行 OmniCopy.exe 并选择安装。仅当前用户生效。请加载随包提供的 extension 文件夹，浏览器的扩展 ID 应为 <code>hhjeheiehpnodliafmmfbofncibgbmgc</code>。</p>
+<p>框选后点「智能粘贴」。等托盘图标出现，切到目标软件稍候，按 <kbd>Ctrl</kbd> + <kbd>V</kbd>。Excel / WPS 表格取单元格，资源管理器取图片文件，记事本取文字，微信等其他应用默认取截图。没有独立图片时，文件夹收到选区截图。</p>
+<p>助手在 10 分钟内根据前台程序切换本次剪贴板，另一次复制、退出托盘或关闭浏览器会结束会话。可能覆盖原有剪贴板内容。临时图片会保留在本机以供粘贴，下次启动清理超过一天的缓存。系统剪贴板历史和同步设置仍然生效。</p>
+<h2>数据与限制</h2>
+<p>只在你触发时获取当前可见标签页的截图，在本机裁切。数据不发送给 OmniCopy 服务器。仅识别顶层网页能读取的元素，视频、画布和嵌入页面通常只能截图。跨域图片可能只取到屏幕裁图。切勿随意分享含有隐私的选区或带有访问参数的网址。</p>
+<footer><a href="https://github.com/Foamfish01/OmniCopy">源代码</a>　<a href="https://github.com/Foamfish01/OmniCopy/issues">反馈问题</a>　v0.1.0</footer>
+</body></html>
