@@ -23,16 +23,17 @@ footer{margin-top:28px;font-size:14px}
 <header><img width="36" height="36" alt="" src="icons/48.png"><b>OmniCopy</b><span>使用指南</span><a href="https://github.com/Foamfish01/OmniCopy">GitHub ↗</a></header>
 <h1>打开网页，拖动框选。</h1>
 <p>使用工具栏图标或快捷键 <strong id="shortcut">Alt + Shift + X</strong>。松开鼠标后检查结果，随时按 Esc 退出。</p>
-<div class="actions"><a class="go" href="https://foamfish01.github.io/OmniCopy/#demo">在海报练习区试试</a><a href="https://github.com/Foamfish01/OmniCopy/releases/latest">下载 Windows 助手 ↗</a></div>
+<div class="actions"><a class="go" href="https://foamfish01.github.io/OmniCopy/#demo">在海报练习区试试</a><a href="https://github.com/Foamfish01/OmniCopy/releases/tag/v0.1.0">下载 Windows 助手 ↗</a></div>
 <div class="box">
 <h2>从同一块选区带走不同内容</h2>
 <dl><dt>截图与图片</dt><dd>点截图查看实际大小。图片页可单独复制、下载，也能选择多张保存成 ZIP。跨域受限时会标明屏幕裁图。</dd>
-<dt>表格</dt><dd>点单元格更正内容，取消勾选不需要的列。修改后可以复制或保存为 CSV。卡片、价格由网页结构推断，请核对结果。</dd>
+<dt>表格</dt><dd>点单元格更正内容，取消勾选不需要的列。修改后可以复制或保存为 XLSX、CSV。卡片、价格由网页结构推断，请核对结果。</dd>
+<dt>图片里的文字</dt><dd>装好 Windows 助手后，在「截图」页选择语言，点「识别文字」。需要系统已配备对应 OCR 语言。请核对并编辑结果，尤其是数字和混合语言。</dd>
 <dt>链接与文字</dt><dd>链接可复制成网址列表或 Markdown，文字可直接编辑后复制。直接复制需要 HTTPS 或 localhost，普通页面可以保存文件。</dd></dl>
 </div>
 <div class="box">
 <h2>检查 Windows 助手</h2>
-<p>只在需要按窗口自动切换格式时安装。连接测试只发送一条检测消息，不会读取或修改剪贴板。</p>
+<p>智能粘贴和文字识别需要安装助手。连接测试只发送一条检测消息，不会读取或修改剪贴板。</p>
 <div class="bar"><button id="test">测试连接</button><span role="status" id="status">等待测试</span></div>
 <p>运行 Windows 版，点击「安装助手」，在浏览器中加载安装程序提供的扩展目录。框选后点「智能粘贴」，也可以在松开鼠标时按住 <kbd>Ctrl</kbd> 直接启动。看到就绪提示后，切换到目标窗口，稍候按 <kbd>Ctrl</kbd> + <kbd>V</kbd>。</p>
 <p>Excel 和 WPS 表格粘贴单元格，文件夹粘贴图片文件，记事本粘贴文字，其他应用默认粘贴截图。助手最多保持 10 分钟，另一次复制、双击托盘图标或关闭浏览器会结束会话。</p>

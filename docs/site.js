@@ -111,7 +111,8 @@
     }catch{
       if(mode==='files'){count.textContent='请点各张图片单独下载';return}
       if(mode==='shot')output.querySelector('canvas').toBlob(b=>{if(b)save(b,'posters.png')});
-      else save(new Blob(['\ufeff'+(mode==='sheet'?text:urls)]),'OmniCopy.'+(mode==='sheet'?'tsv':'txt'));
+      else if(mode==='sheet')save(await omniWorkbook(rows()),'OmniCopy.xlsx');
+      else save(new Blob([urls]),'OmniCopy.txt');
       count.textContent='无法复制，已改为下载';
     }
   };
@@ -120,6 +121,19 @@
     try{await navigator.clipboard.writeText(s);$('#address-note').textContent='已复制，请粘贴到地址栏打开。'}
     catch{$('#address-note').textContent=s}
   });
+  const movie=$('#movie'),video=movie.querySelector('video');
+  $('#watch').onclick=()=>{
+    movie.showModal();
+    video.currentTime=0;
+    video.play().catch(()=>{});
+  };
+  movie.querySelector('button').onclick=()=>movie.close();
+  movie.addEventListener('click',e=>{
+    if(e.target!==movie)return;
+    const r=movie.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)movie.close();
+  });
+  movie.addEventListener('close',()=>video.pause());
   window.addEventListener('load',render,{once:true});
   render();
 })();

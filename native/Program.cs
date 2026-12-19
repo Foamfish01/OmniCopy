@@ -174,7 +174,7 @@ namespace OmniCopy {
         void OpenExtension(){
             string dir=Program.Addon;
             if(!File.Exists(Path.Combine(dir,"manifest.json")))dir=Path.Combine(Path.GetDirectoryName(source),"extension");
-            if(!File.Exists(Path.Combine(dir,"manifest.json")))throw new IOException("请先点「安装 / 更新」。");
+            if(!File.Exists(Path.Combine(dir,"manifest.json")))throw new IOException("请先点「安装助手」或「更新 / 修复」。");
             Process.Start(new ProcessStartInfo(dir){UseShellExecute=true});
             status.Text="扩展目录已打开。点「复制扩展路径」，在浏览器加载扩展时使用。";
         }

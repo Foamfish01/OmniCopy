@@ -34,7 +34,7 @@
 <main>
 <section class="hero wrap">
   <div class="intro">
-    <div class="version"><i></i> v0.1.0 公开测试版</div>
+    <div class="version"><i></i> v0.1.0 公开测试版<button id="watch" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path fill="currentColor" stroke="none" d="M8 6.1 14 10l-6 3.9z"/></svg>看操作演示</button></div>
     <h1>网页框一次，<br>粘贴随你选。</h1>
     <p>把网页上的内容框起来。发给朋友是截图，贴进 Excel 是表格，放进文件夹是独立图片。</p>
     <div class="actions">
@@ -68,18 +68,23 @@
     </div>
   </div>
 </section>
+<dialog id="movie" aria-labelledby="movie-title">
+  <div class="movie-title"><strong id="movie-title">一次框选，五种结果</strong><button aria-label="关闭演示" autofocus><svg viewBox="0 0 20 20"><path d="m4 4 12 12M4 16 16 4"/></svg></button></div>
+  <video controls playsinline muted preload="none" width="1280" height="800" aria-label="扩展实录。框选三张海报，预览截图，更改表格列，分别查看图片、链接和文字。"><source src="art/demo.mp4" type="video/mp4"><source src="art/demo.webm" type="video/webm"><a href="art/demo.mp4">下载 MP4</a></video>
+  <p>在网页中拖动鼠标，松开后可切换截图、表格、图片、链接和文字。<a href="art/demo.mp4" download>下载视频</a></p>
+</dialog>
 <section class="guide" id="install">
   <div class="wrap">
     <h2>从第一次框选开始</h2>
-    <p class="lede">先装浏览器扩展。想切换窗口直接粘贴，再启用 Windows 助手。</p>
+    <p class="lede">只用扩展就能复制和导出。Windows 版还支持智能粘贴和本机文字识别。</p>
     <div class="steps">
-      <article><span>1</span><h3>解压下载包</h3><p>将 ZIP 解压到准备长期保留的目录。Windows 版已包含浏览器扩展，其他系统可选<a href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Extension.zip">独立扩展</a>。</p></article>
-      <article><span>2</span><h3>加载扩展</h3><p>在扩展管理页开启「开发人员模式」，选择「加载已解压的扩展」，选中包含 <code>manifest.json</code> 的 <code>extension</code> 文件夹。</p>
+      <article><span>1</span><h3>准备扩展</h3><p>解压 Windows 版，打开 <code>OmniCopy.exe</code>，点击「安装助手」并复制扩展路径。也可直接解压并保留<a href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Extension.zip">独立扩展</a>。</p></article>
+      <article><span>2</span><h3>加载扩展</h3><p>复制下方地址，在浏览器中打开。开启「开发人员模式」，点「加载已解压的扩展」，选择助手提供的目录或独立包内的 <code>extension</code> 文件夹。</p>
         <div class="browsers"><button data-address="edge://extensions/" aria-label="复制 Edge 扩展管理页地址"><svg><use href="#copy"/></svg>Edge 地址</button><button data-address="chrome://extensions/" aria-label="复制 Chrome 扩展管理页地址"><svg><use href="#copy"/></svg>Chrome 地址</button></div>
         <span id="address-note" role="status"></span></article>
       <article><span>3</span><h3>拖动框选</h3><p>回到<a href="#demo">海报练习区</a>，按 <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd> 或点扩展图标。拖动选框后，检查预览并复制或保存。</p></article>
     </div>
-    <aside><img src="art/icon.png" width="48" height="48" alt=""><div><h3>在 Windows 上开启智能粘贴</h3><p>运行解压后的 <code>OmniCopy.exe</code>，点「安装 / 更新」。每次框选后点「智能粘贴」，切到目标窗口稍候，按 <kbd>Ctrl</kbd> + <kbd>V</kbd>。再次复制或双击托盘图标即可结束。</p></div></aside>
+    <aside><img src="art/icon.png" width="48" height="48" alt=""><div><h3>试试 Windows 智能粘贴</h3><p>装好助手后，框选时按住 <kbd>Ctrl</kbd> 松开鼠标，或在预览面板点「智能粘贴」。看到就绪提示，切到目标窗口稍候，按 <kbd>Ctrl</kbd> + <kbd>V</kbd>。再次复制或双击托盘图标即可结束。</p></div></aside>
   </div>
 </section>
 <section class="faq wrap" id="questions">
@@ -87,9 +92,10 @@
   <div>
     <details><summary>我的截图会上传吗？</summary><p>扩展在你主动框选时读取当前标签页，在本机裁切和提取，不向服务器上传选区。Windows 助手会将图片暂存到当前用户的本地目录。注意系统剪贴板历史和跨设备同步可能保留副本。<a href="privacy.html">查看隐私说明</a>。</p></details>
     <details><summary>哪些页面可以用？</summary><p>适用于普通网页的可见区域。浏览器设置、扩展商店和内置 PDF 页面受浏览器限制。视频、画布和跨域嵌入页面通常只能截图。推荐在 HTTPS 网站使用。</p></details>
+    <details><summary>能把图片和表格变成可编辑的内容吗？</summary><p>在「表格」页点击单元格修改，勾选需要的列，复制到 Excel 或保存成 XLSX、CSV 文件。图片里的字可以在「截图」页选语言，点「识别文字」，再校对和复制。识别功能需要 Windows 助手以及系统中可用的 OCR 语言包，暂不还原图片中的表格结构。</p></details>
     <details><summary>表格会出错吗？图片是原图吗？</summary><p>网页中的表格会优先按单元格提取。图文卡片会根据标题、价格和周围链接推断，粘贴前请核对。图片取自页面已加载的版本，并另存为 PNG。跨域限制下会标明「屏幕裁图」，大图可能缩小。</p></details>
-    <details><summary>智能粘贴会一直运行吗？</summary><p>仅在点击「智能粘贴」后启动。它根据前台应用切换剪贴板格式，Excel 和 WPS 表格使用制表符数据，资源管理器使用图片文件，记事本使用文字，其他应用默认使用截图。会话最多 10 分钟。无需保留多种格式时，直接用面板中的复制按钮。</p></details>
-    <details><summary>为什么是 ZIP？怎样更新或卸载？</summary><p>测试版暂未上架扩展商店，Windows 程序尚未代码签名。请从本仓库的<a href="https://github.com/Foamfish01/OmniCopy/releases">发布页</a>获取并核对校验值。更新时用新版本替换扩展文件并重新加载，退出助手后重新安装。卸载时在原解压目录运行程序，点「卸载助手」，再到浏览器移除扩展。</p></details>
+    <details><summary>智能粘贴会一直运行吗？</summary><p>只在启用智能粘贴的会话里切换格式。它根据前台应用切换剪贴板格式，Excel 和 WPS 表格使用制表符数据，资源管理器使用图片文件，记事本使用文字，其他应用默认使用截图。会话最多 10 分钟。无需保留多种格式时，直接用面板中的复制按钮。</p></details>
+    <details><summary>为什么是 ZIP？怎样更新或卸载？</summary><p>测试版暂未上架扩展商店，Windows 程序尚未代码签名。请从本仓库的<a href="https://github.com/Foamfish01/OmniCopy/releases">发布页</a>获取并核对校验值。使用 Windows 版时先退出智能粘贴，打开新版本，点「更新 / 修复」。独立扩展可直接替换文件。两种方式都需在浏览器中重新加载扩展。卸载时在原解压目录运行程序，点「卸载助手」，再到浏览器移除扩展。</p></details>
   </div>
 </section>
 </main>
