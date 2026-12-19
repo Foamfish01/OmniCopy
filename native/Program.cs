@@ -50,6 +50,11 @@ namespace OmniCopy {
             return Json().Serialize(new { name = Host, description = "OmniCopy smart paste", path = path,
                                           type = "stdio", allowed_origins = new[] { Origin } });
         }
+        internal static Stream FontStream() {
+            var app = Assembly.GetExecutingAssembly();
+            return new System.Resources.ResourceManager(app.GetName().Name + ".g", app)
+                .GetStream("fonts/misans-medium.ttf");
+        }
         internal static int Unpack(string dir) {
             var assembly = Assembly.GetExecutingAssembly();
             int count = 0;
@@ -67,7 +72,10 @@ namespace OmniCopy {
             }
             if (count < 1 || !File.Exists(Path.Combine(dir, "manifest.json")))
                 throw new InvalidDataException("Missing packaged extension");
-            return count;
+            // The launcher and the installed extension share a single embedded MiSans face.
+            using (var input = FontStream()) using (
+                var output = File.Create(Path.Combine(dir, "MiSans-Medium.ttf"))) input.CopyTo(output);
+            return count + 1;
         }
         internal static void CleanCache(bool all) {
             if (!Directory.Exists(Cache))

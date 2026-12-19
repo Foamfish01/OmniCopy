@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OmniCopy · 万能框选",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "框选网页，同时提取截图、表格、图片与链接。支持 Windows 智能粘贴和本地导出。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnJqv+3bHBVesZ7BeXsLwvDLiGMyTxMQtw5jaySYOBpA4UcoCrTiDSLlowhETCAyhjBjnL2idqbdw7uok/U2jthYcNu7J2GhwgisOmm6CxmWVBsqw7EhIewwZ8RjkYvGdBmoNUCX+vTadk21SCEtcgwY0mhSCPsNAd1Xq8acSH9ylHruz7DTzPXWmbgLWAzMOoIvD6s+Ierx9gyy1MeqiGB81reVr1x68mNcGlHW4vtIRBGEZ35wAVP91av60xKfjke5EfaIqNrc33yBFl92jpDwm+wIe3Z4K6uKcpLwuM15dlq2ZQzkh9+7/8PJAokiU2PSC5bl1sGwAsQv1Aity6wIDAQAB",
   "icons": {
@@ -10,13 +10,10 @@
     "48": "icons/48.png",
     "128": "icons/128.png"
   },
-  "web_accessible_resources": [{"resources":["icons/48.png"],"matches":["https://*/*","http://*/*"]}],
-  "permissions": [
-    "activeTab",
-    "scripting",
-    "clipboardWrite",
-    "nativeMessaging"
+  "web_accessible_resources": [
+    { "resources": ["icons/48.png", "MiSans-Medium.ttf"], "matches": ["https://*/*", "http://*/*"] }
   ],
+  "permissions": ["activeTab", "scripting", "clipboardWrite", "nativeMessaging"],
   "action": {
     "default_title": "OmniCopy · 框选网页 (Alt+Shift+X)"
   },

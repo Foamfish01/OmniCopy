@@ -130,11 +130,17 @@
     const start = cards.indexOf(e.target.closest('a'));
     if (e.button !== 0 || start === -1 || drag) return;
     tiles.setPointerCapture(e.pointerId);
-    drag = { start, id: e.pointerId, moved: false, old: selected };
+    drag = {
+      start,
+      id: e.pointerId,
+      moved: false,
+      old: selected,
+      edges: cards.map((card) => card.getBoundingClientRect().right),
+    };
   };
   tiles.onpointermove = (e) => {
     if (!drag || drag.id !== e.pointerId) return;
-    const hit = cards.findIndex((a) => a.getBoundingClientRect().right >= e.clientX);
+    const hit = drag.edges.findIndex((right) => right >= e.clientX);
     const end = hit < 0 ? 2 : hit;
     if (end !== drag.start) drag.moved = true;
     if (drag.moved && drag.end !== end) {
@@ -215,9 +221,17 @@
     video = movie.querySelector('video');
   $('#watch').onclick = () => {
     movie.showModal();
-    video.currentTime = 0;
-    video.play().catch(() => {});
+    if (!video.hidden) {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    }
   };
+  video.querySelector('source').addEventListener('error', () => {
+    video.hidden = true;
+    const fallback = movie.querySelector('img');
+    fallback.src = 'art/demo.gif';
+    fallback.hidden = false;
+  });
   movie.querySelector('button').onclick = () => movie.close();
   movie.addEventListener('click', (e) => {
     if (e.target !== movie) return;
@@ -225,6 +239,30 @@
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) movie.close();
   });
   movie.addEventListener('close', () => video.pause());
-  window.addEventListener('load', render, { once: true });
+  const viewer = $('#native-view');
+  const views = $$('[data-screen]');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  views.forEach(
+    (button) =>
+      (button.onclick = () => {
+        const name = button.dataset.screen;
+        if (button.getAttribute('aria-pressed') === 'true') return;
+        views.forEach((b) => b.setAttribute('aria-pressed', String(button === b)));
+        viewer.dataset.view = name;
+        viewer.alt =
+          name === 'setup'
+            ? 'OmniCopy Windows 首页，开始框选和浏览器扩展入口'
+            : 'Windows 识别结果，逐格校对并复制到 Excel';
+        viewer.src = 'art/' + name + '.png';
+        if (!motion.matches)
+          viewer.animate(
+            [
+              { opacity: 0.35, transform: 'translateY(5px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 220, easing: 'ease-out' }
+          );
+      })
+  );
   render();
 })();

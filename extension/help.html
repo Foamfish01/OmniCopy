@@ -3,8 +3,9 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OmniCopy 使用指南</title><link rel="icon" href="icons/48.png"><script defer src="help.js"></script>
 <style>
+@font-face{font-family:OmniMi; src:url("MiSans-Medium.ttf") format("truetype");font-display:swap;font-weight:100 900}
 :root{color-scheme:light dark;--bg:light-dark(#f6f8ff,#0f1729);--ink:light-dark(#131e3c,#e7edff);--dim:light-dark(#53607a,#afbdd6);--line:light-dark(#dce2f0,#36445f);--card:light-dark(white,#192539);--blue:light-dark(#2145e0,#90afff)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.8 "Segoe UI","Microsoft YaHei UI",sans-serif;color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 5% 14%,#40bfff29,transparent 45%),radial-gradient(ellipse at 100% 50%,#779aff45,transparent 46%),var(--bg);font:15px/1.8 OmniMi,"MiSans","Microsoft YaHei UI",sans-serif;color:var(--ink)}
 main{width:min(860px,90%);margin:36px auto 64px}
 header,footer,.actions,.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header b{font-size:22px;letter-spacing:-1px}
@@ -12,7 +13,7 @@ header span,footer span{margin-right:auto;color:var(--dim);font-size:14px}
 h1{font-size:clamp(25px,4vw,36px);letter-spacing:-.04em;line-height:1.25;margin:42px 0 14px}
 h2{font-size:20px;margin:0 0 6px}
 p{margin:6px 0;color:var(--dim)}kbd,code{background:var(--bg);border:1px solid var(--line);padding:3px 6px;border-radius:6px;overflow-wrap:anywhere}
-.box{border:1px solid var(--line);padding:22px 25px 24px;border-radius:16px;background:var(--card);margin:20px 0}
+.box{border:1px solid var(--line);padding:22px 25px 24px;border-radius:24px;background:color-mix(in srgb,var(--card) 78%, transparent);box-shadow:inset 0 1px 1px #ffffff70,0 12px 32px #193c6f0c;backdrop-filter:blur(22px);margin:20px 0}
 .actions{margin-top:20px}button,.go{font:inherit;font-weight:550;background:#2449ec;color:#fff;border:0;padding:8px 16px;border-radius:9px;cursor:pointer}
 button:disabled{opacity:.6}.bar{margin:18px 0}.bar span{font-size:14px}
 a{color:var(--blue);text-decoration:none}
@@ -23,7 +24,7 @@ footer{margin-top:28px;font-size:14px}
 <header><img width="36" height="36" alt="" src="icons/48.png"><b>OmniCopy</b><span>使用指南</span><a href="https://github.com/Foamfish01/OmniCopy">GitHub ↗</a></header>
 <h1>打开网页，拖动框选。</h1>
 <p>使用工具栏图标或快捷键 <strong id="shortcut">Alt + Shift + X</strong>。松开鼠标后检查结果，随时按 Esc 退出。</p>
-<div class="actions"><a class="go" href="https://foamfish01.github.io/OmniCopy/#demo">在海报练习区试试</a><a href="https://github.com/Foamfish01/OmniCopy/releases/tag/v0.1.0">下载 Windows 助手 ↗</a></div>
+<div class="actions"><a class="go" href="https://foamfish01.github.io/OmniCopy/#demo">在海报练习区试试</a><a href="https://github.com/Foamfish01/OmniCopy/releases/tag/v0.2.0">下载 Windows 助手 ↗</a></div>
 <div class="box">
 <h2>从同一块选区带走不同内容</h2>
 <dl><dt>截图与图片</dt><dd>点截图查看实际大小。图片页可单独复制、下载，也能选择多张保存成 ZIP。跨域受限时会标明屏幕裁图。</dd>
@@ -35,7 +36,7 @@ footer{margin-top:28px;font-size:14px}
 <h2>检查 Windows 助手</h2>
 <p>智能粘贴和文字识别需要安装助手。连接测试只发送一条检测消息，不会读取或修改剪贴板。</p>
 <div class="bar"><button id="test">测试连接</button><span role="status" id="status">等待测试</span></div>
-<p>运行 Windows 版，点击「安装助手」，在浏览器中加载安装程序提供的扩展目录。框选后点「智能粘贴」，也可以在松开鼠标时按住 <kbd>Ctrl</kbd> 直接启动。看到就绪提示后，切换到目标窗口，稍候按 <kbd>Ctrl</kbd> + <kbd>V</kbd>。</p>
+<p>运行 Windows 版，进入「浏览器扩展」，点击「安装助手」，在浏览器中加载安装程序提供的扩展目录。框选后点「智能粘贴」，也可以在松开鼠标时按住 <kbd>Ctrl</kbd> 直接启动。看到就绪提示后，切换到目标窗口，稍候按 <kbd>Ctrl</kbd> + <kbd>V</kbd>。</p>
 <p>Excel 和 WPS 表格粘贴单元格，文件夹粘贴图片文件，记事本粘贴文字，其他应用默认粘贴截图。助手最多保持 10 分钟，另一次复制、双击托盘图标或关闭浏览器会结束会话。</p>
 </div>
 <div class="box">
@@ -47,5 +48,5 @@ footer{margin-top:28px;font-size:14px}
 <p>浏览器设置、扩展商店、内置 PDF 阅读器等页面受限。请回到普通网页再试。若快捷键被占用，可在浏览器扩展管理页的「键盘快捷键」中设置。视频、画布和跨域嵌入页面通常只能截图。</p>
 <p>已装助手却无法连接时，请先点「更新 / 修复」，再重新加载扩展。当前 ID 为 <code id="identity"></code>。</p>
 </div>
-<footer><span>OmniCopy v0.1.0</span><a href="https://foamfish01.github.io/OmniCopy/privacy.html">隐私说明</a><a href="https://github.com/Foamfish01/OmniCopy/issues">问题反馈 ↗</a></footer>
+<footer><span>OmniCopy v0.2.0　·　字体 <a href="https://hyperos.mi.com/font/zh/download/">MiSans</a></span><a href="https://foamfish01.github.io/OmniCopy/privacy.html">隐私说明</a><a href="https://github.com/Foamfish01/OmniCopy/issues">问题反馈 ↗</a></footer>
 </main></body></html>

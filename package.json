@@ -1,9 +1,10 @@
 {
   "name": "omnicopy-tests",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Development tests only. No runtime dependencies.",
   "scripts": {
+    "build:site": "node tools/site.cjs",
     "test": "node tests/pipe.cjs && node tests/browser.cjs && node tests/site.cjs",
     "test:site": "node tests/site.cjs",
     "test:browser": "node tests/browser.cjs"

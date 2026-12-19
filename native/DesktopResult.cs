@@ -17,7 +17,8 @@ namespace OmniCopy {
         readonly TextBox editor;
         readonly DataGrid grid;
         DataTable table;
-        bool showTable;
+        bool showTable, zoomed;
+        string summary;
 
         internal DesktopResult(Bitmap source) : base(true) {
             var rect = new System.Drawing.Rectangle(0, 0, source.Width, source.Height);
@@ -32,7 +33,7 @@ namespace OmniCopy {
             }
 
             Get<Image>("Shot").Source = image;
-            Get<TextBlock>("Subtitle").Text = image.PixelWidth + " × " + image.PixelHeight + " px";
+            UpdateSubtitle();
             editor = Get<TextBox>("Editor");
             grid = Get<DataGrid>("Cells");
             grid.AutoGeneratingColumn += (s, e) => {
@@ -48,10 +49,51 @@ namespace OmniCopy {
                 style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
                 col.ElementStyle = style;
             };
+            Get<Image>("Shot").MouseLeftButtonUp += (s, e) => Zoom(!zoomed);
             Window.KeyDown += (s, e) => {
-                if (e.Key == Key.Escape && !e.Handled)
-                    Window.Close();
+                if (e.Key == Key.Escape && !e.Handled) {
+                    if (zoomed)
+                        Zoom(false);
+                    else
+                        Window.Close();
+                    e.Handled = true;
+                }
             };
+            Window.PreviewKeyDown += (s, e) => {
+                if (e.IsRepeat || e.Handled)
+                    return;
+                var mods = Keyboard.Modifiers;
+                string command = null;
+                if (mods == ModifierKeys.Control && e.Key == Key.S)
+                    command = "Save";
+                if (mods == ModifierKeys.Control && e.Key == Key.Enter)
+                    command = "Copy";
+                if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.C)
+                    command = "CopyShot";
+                if (command == null)
+                    return;
+                var button = Get<Button>(command);
+                if (!button.IsEnabled)
+                    return;
+                e.Handled = true;
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            };
+            Bind("Export", () => {
+                string value = CopyValue(showTable);
+                if (string.IsNullOrWhiteSpace(value)) {
+                    Notify("没有可导出的内容。");
+                    return;
+                }
+                string suffix = showTable ? "csv" : "txt";
+                var picker = new Microsoft.Win32.SaveFileDialog {
+                    Filter = showTable ? "CSV 表格|*.csv" : "文本文档|*.txt",
+                    FileName = "OmniCopy-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "." + suffix
+                };
+                if (picker.ShowDialog(Window) != true)
+                    return;
+                File.WriteAllText(picker.FileName, value, new System.Text.UTF8Encoding(true));
+                Notify(showTable ? "表格已导出" : "文字已导出");
+            });
             Bind("CopyShot", () => {
                 Clipboard.SetImage(image);
                 Notify("截图已复制");
@@ -80,25 +122,49 @@ namespace OmniCopy {
             });
             Window.ContentRendered += (s, e) => ReadImage();
         }
+        internal void Zoom(bool full) {
+            zoomed = full;
+            var viewer = Get<ScrollViewer>("Viewport");
+            var photo = Get<Image>("Shot");
+            var presentation = PresentationSource.FromVisual(photo);
+            var scale =
+                presentation == null ? Matrix.Identity : presentation.CompositionTarget.TransformToDevice;
+            photo.Width = full ? image.PixelWidth / scale.M11 : double.NaN;
+            photo.Height = full ? image.PixelHeight / scale.M22 : double.NaN;
+            photo.ToolTip = full ? "单击或按 Esc 返回识别结果" : "单击查看原始像素，再次单击还原";
+            viewer.HorizontalScrollBarVisibility = viewer.VerticalScrollBarVisibility =
+                full ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+            Grid.SetRowSpan(Get<Border>("Frame"), full ? 3 : 1);
+            Get<DockPanel>("Modes").Visibility = Get<Border>("Fields").Visibility =
+                full ? Visibility.Collapsed : Visibility.Visible;
+            UpdateSubtitle();
+        }
+        void UpdateSubtitle() {
+            Get<TextBlock>("Subtitle").Text =
+                zoomed ? "原始像素  ·  单击返回"
+                       : summary ?? (image.PixelWidth + " × " + image.PixelHeight + " px");
+        }
         void Encode(Stream output) {
             var png = new PngBitmapEncoder();
             png.Frames.Add(BitmapFrame.Create(image));
             png.Save(output);
         }
-        internal string CopyValue() {
+        internal string CopyValue(bool csv = false) {
             if (!showTable)
                 return editor.Text;
             grid.CommitEdit(DataGridEditingUnit.Cell, true);
             grid.CommitEdit(DataGridEditingUnit.Row, true);
-            return string.Join(
-                "\r\n",
-                table.Rows.Cast<DataRow>().Select(
-                    row => string.Join("\t", row.ItemArray.Select(v => Routing.Cell(Convert.ToString(v))))));
+            return string.Join("\r\n", table.Rows.Cast<DataRow>().Select(
+                                           row => string.Join(csv ? "," : "\t", row.ItemArray.Select(v => {
+                                               string value = Routing.Cell(Convert.ToString(v));
+                                               return csv ? "\"" + value.Replace("\"", "\"\"") + "\"" : value;
+                                           }))));
         }
         void SwitchMode(bool rows) {
             showTable = rows;
             editor.Visibility = rows ? Visibility.Collapsed : Visibility.Visible;
             grid.Visibility = rows ? Visibility.Visible : Visibility.Collapsed;
+            Get<Button>("Export").Content = rows ? "导出 CSV" : "导出 TXT";
             Get<Button>("Copy").Content = rows ? "复制表格" : "复制文字";
             foreach (string name in new[] { "TextView", "TableView" }) {
                 bool chosen = (name == "TableView") == rows;
@@ -121,10 +187,8 @@ namespace OmniCopy {
             grid.ItemsSource = table == null ? null : table.DefaultView;
             Get<Button>("TableView").Visibility = table == null ? Visibility.Collapsed : Visibility.Visible;
             SwitchMode(table != null);
-            if (table != null)
-                Get<TextBlock>("Subtitle").Text = "识别表格  ·  双击单元格校对";
-            else
-                Get<TextBlock>("Subtitle").Text = "本机识别  ·  可直接编辑";
+            summary = table != null ? "识别表格  ·  双击校对" : "本机识别  ·  可直接编辑";
+            UpdateSubtitle();
             if (editor.Text.Length == 0)
                 Notify("未识别到文字。可切换语言后再试。");
         }
@@ -134,7 +198,8 @@ namespace OmniCopy {
                 return;
             var language = Get<ComboBox>("Language");
             string code = new[] { "", "zh", "en" }[language.SelectedIndex];
-            read.IsEnabled = language.IsEnabled = Get<Button>("Copy").IsEnabled = false;
+            read.IsEnabled = language.IsEnabled = Get<Button>("Export").IsEnabled =
+                Get<Button>("Copy").IsEnabled = false;
             grid.IsReadOnly = editor.IsReadOnly = true;
             read.Content = "识别中…";
             try {
@@ -153,7 +218,8 @@ namespace OmniCopy {
             } finally {
                 if (!closed) {
                     read.Content = "重新识别";
-                    read.IsEnabled = language.IsEnabled = Get<Button>("Copy").IsEnabled = true;
+                    read.IsEnabled = language.IsEnabled = Get<Button>("Export").IsEnabled =
+                        Get<Button>("Copy").IsEnabled = true;
                     grid.IsReadOnly = editor.IsReadOnly = false;
                 }
             }

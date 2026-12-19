@@ -1,7 +1,6 @@
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -10,15 +9,40 @@ namespace OmniCopy {
         [DllImport("user32.dll")]
         static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
         readonly Bitmap backdrop;
+        readonly StringFormat alignment =
+            new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        BitmapData pixels;
         Point origin;
         bool tracking;
         Rectangle region;
-        readonly Font tipFont = new Font("Microsoft YaHei UI", 10, FontStyle.Bold);
+        // GDI+ needs the backing memory to stay alive until the private collection is released.
+        static readonly Lazy<FontFamily> tipFamily = new Lazy<FontFamily>(() => {
+            byte[] bytes;
+            using (var stream = Program.FontStream()) using (var reader = new System.IO.BinaryReader(stream))
+                bytes = reader.ReadBytes(checked((int)stream.Length));
+            var pin = GCHandle.Alloc(bytes, GCHandleType.Pinned);
+            var fonts = new System.Drawing.Text.PrivateFontCollection();
+            try {
+                fonts.AddMemoryFont(pin.AddrOfPinnedObject(), bytes.Length);
+                var family = fonts.Families[0];
+                AppDomain.CurrentDomain.ProcessExit += (s, e) => {
+                    family.Dispose();
+                    fonts.Dispose();
+                    pin.Free();
+                };
+                return family;
+            } catch {
+                fonts.Dispose();
+                pin.Free();
+                return FontFamily.GenericSansSerif;
+            }
+        });
+        readonly Font tipFont;
         Rectangle painted, oldTip;
         Point pointer;
         bool hasFrame;
         readonly float scale;
-        readonly SolidBrush glass = new SolidBrush(Color.FromArgb(241, 19, 38, 71));
+        readonly Pen glint = new Pen(Color.FromArgb(178, 234, 250, 255));
         readonly SolidBrush tint = new SolidBrush(Color.FromArgb(94, 14, 23, 48));
         readonly SolidBrush blue = new SolidBrush(Color.FromArgb(42, 102, 249));
         readonly Pen edge = new Pen(Color.FromArgb(66, 106, 255), 2);
@@ -40,11 +64,13 @@ namespace OmniCopy {
                 using (var screen = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppRgb)) {
                     using (var g = Graphics.FromImage(screen)) g.CopyFromScreen(
                         bounds.Location, Point.Empty, bounds.Size, CopyPixelOperation.SourceCopy);
+                    Rectangle selected;
                     using (var picker = new DesktopPicker(screen, bounds)) {
                         if (picker.ShowDialog() != DialogResult.OK)
                             return null;
-                        return screen.Clone(picker.region, PixelFormat.Format32bppRgb);
+                        selected = picker.region;
                     }
+                    return screen.Clone(selected, PixelFormat.Format32bppRgb);
                 }
             } finally {
                 if (previous != IntPtr.Zero)
@@ -63,7 +89,10 @@ namespace OmniCopy {
             SetStyle(ControlStyles.Opaque | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
             pointer = new Point(Cursor.Position.X - bounds.Left, Cursor.Position.Y - bounds.Top);
             using (var g = CreateGraphics()) scale = Math.Max(1, g.DpiX / 96f);
+            tipFont = new Font(tipFamily.Value, 14f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
             edge.Width = Math.Max(2, (int)Math.Round(scale * 1.6));
+            pixels = image.LockBits(new Rectangle(Point.Empty, image.Size), ImageLockMode.ReadOnly,
+                                    PixelFormat.Format32bppRgb);
             KeyDown += (s, e) => {
                 if (e.KeyCode == Keys.Escape)
                     DialogResult = DialogResult.Cancel;
@@ -108,21 +137,35 @@ namespace OmniCopy {
         // The desktop is frozen. For a fixed drag origin only two swept edge bands
         // change, even for a selection stretching across several displays.
         void Restore(Graphics g, Rectangle area) {
-            area.Intersect(ClientRectangle);
+            area.Intersect(new Rectangle(0, 0, pixels.Width, pixels.Height));
             if (area.Width <= 0 || area.Height <= 0)
                 return;
             var state = g.Save();
             g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
-            g.DrawImage(backdrop, area, area, GraphicsUnit.Pixel);
+            // Wrap the dirty slice without converting the whole desktop for each draw.
+            var start = IntPtr.Add(pixels.Scan0, checked(area.Y * pixels.Stride + area.X * 4));
+            using (var band = new Bitmap(area.Width, area.Height, pixels.Stride, PixelFormat.Format32bppRgb,
+                                         start)) g.DrawImageUnscaled(band, area.X, area.Y);
             g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
-            if (tracking)
-                g.ExcludeClip(region);
-            g.FillRectangle(tint, area);
+            var clear = Rectangle.Intersect(region, area);
+            if (!tracking || clear.Width == 0 || clear.Height == 0)
+                g.FillRectangle(tint, area);
+            else {
+                if (clear.Top > area.Top)
+                    g.FillRectangle(tint, area.X, area.Y, area.Width, clear.Top - area.Top);
+                if (clear.Bottom < area.Bottom)
+                    g.FillRectangle(tint, area.X, clear.Bottom, area.Width, area.Bottom - clear.Bottom);
+                if (clear.Left > area.Left)
+                    g.FillRectangle(tint, area.X, clear.Y, clear.Left - area.Left, clear.Height);
+                if (clear.Right < area.Right)
+                    g.FillRectangle(tint, clear.Right, clear.Y, area.Right - clear.Right, clear.Height);
+            }
             g.Restore(state);
         }
 
         protected override void OnPaint(PaintEventArgs e) {
             Graphics g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
             var size = tracking ? region.Width + " × " + region.Height + " px" : "拖动框选   ·   Esc 取消";
             int w = (int)((tracking ? 156 : 202) * scale), h = (int)(36 * scale);
             int x = Math.Max(0, Math.Min(pointer.X + (int)(14 * scale), Width - w));
@@ -131,17 +174,16 @@ namespace OmniCopy {
             if (!tracking || !hasFrame || painted == region || painted.IsEmpty || region.IsEmpty) {
                 Restore(g, e.ClipRectangle);
             } else {
-                var union
-                = Rectangle.Union(painted, region);
+                var envelope = Rectangle.Union(painted, region);
                 int pad = (int)(6 * scale);
                 int a = painted.Left == origin.X ? painted.Right : painted.Left;
                 int b = region.Left == origin.X ? region.Right : region.Left;
                 int c = painted.Top == origin.Y ? painted.Bottom : painted.Top;
                 int d = region.Top == origin.Y ? region.Bottom : region.Top;
                 // A reversal can turn an old moving edge into a fixed edge.
-                Restore(g, Rectangle.FromLTRB(Math.Min(a, b) - pad, union.Top - pad, Math.Max(a, b) + pad,
-                                              union.Bottom + pad));
-                Restore(g, Rectangle.FromLTRB(union.Left - pad, Math.Min(c, d) - pad, union.Right + pad,
+                Restore(g, Rectangle.FromLTRB(Math.Min(a, b) - pad, envelope.Top - pad, Math.Max(a, b) + pad,
+                                              envelope.Bottom + pad));
+                Restore(g, Rectangle.FromLTRB(envelope.Left - pad, Math.Min(c, d) - pad, envelope.Right + pad,
                                               Math.Max(c, d) + pad));
                 Restore(g, oldTip);
                 Restore(g, tip);
@@ -162,18 +204,25 @@ namespace OmniCopy {
                 capsule.AddArc(tip.Right - diameter - 1, tip.Y + 1, diameter, diameter, 270, 180);
                 capsule.CloseFigure();
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                g.FillPath(glass, capsule);
+                using (var glass = new System.Drawing.Drawing2D.LinearGradientBrush(
+                           tip, Color.FromArgb(223, 38, 68, 110), Color.FromArgb(238, 13, 31, 57), 90f))
+                    g.FillPath(glass, capsule);
+                g.DrawPath(glint, capsule);
             }
-            TextRenderer.DrawText(g, size, tipFont, tip, Color.White,
-                                  TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
-                                      TextFormatFlags.NoPadding);
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            g.DrawString(size, tipFont, Brushes.White, tip, alignment);
             oldTip = tip;
             painted = region;
             hasFrame = tracking;
         }
         protected override void Dispose(bool disposing) {
             if (disposing && !IsDisposed) {
-                glass.Dispose();
+                if (pixels != null) {
+                    backdrop.UnlockBits(pixels);
+                    pixels = null;
+                }
+                alignment.Dispose();
+                glint.Dispose();
                 tint.Dispose();
                 blue.Dispose();
                 edge.Dispose();

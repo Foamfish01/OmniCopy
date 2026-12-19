@@ -23,7 +23,9 @@ namespace OmniCopy {
             var primary = Once(png, preferred);
             // Sparse receipts and catalogues can lose entire cells at the original size.
             // Limit the extra pass to small images, and keep the original when ambiguous.
-            if (primary.Rows != null || primary.Text.Length > 260 || png.Length > 4000000)
+            if ((primary.Rows != null &&
+                 primary.Rows.All(row => row.All(cell => !string.IsNullOrWhiteSpace(cell)))) ||
+                primary.Text.Length > 260 || png.Length > 4000000)
                 return primary;
             using (var input = new MemoryStream(png)) using (var source =
                                                                  System.Drawing.Image.FromStream(input)) {
@@ -35,6 +37,25 @@ namespace OmniCopy {
                                                                                     new MemoryStream()) {
                     larger.Save(bytes, System.Drawing.Imaging.ImageFormat.Png);
                     var alternate = Once(bytes.ToArray(), preferred);
+                    if (primary.Rows != null) {
+                        if (alternate.Rows == null || primary.Rows.Length != alternate.Rows.Length)
+                            return primary;
+                        int recovered = 0;
+                        for (int i = 0; i < primary.Rows.Length; i++) {
+                            var original = primary.Rows[i];
+                            var updated = alternate.Rows[i];
+                            if (original.Length != updated.Length)
+                                return primary;
+                            for (int j = 0; j < original.Length; j++) {
+                                if (!string.IsNullOrWhiteSpace(original[j])) {
+                                    if (updated[j] != original[j])
+                                        return primary;
+                                } else if (!string.IsNullOrWhiteSpace(updated[j]))
+                                    recovered++;
+                            }
+                        }
+                        return recovered > 0 ? alternate : primary;
+                    }
                     int prior = primary.Text.Count(c => !char.IsWhiteSpace(c));
                     int count = alternate.Text.Count(c => !char.IsWhiteSpace(c));
                     if (prior == 0 || (alternate.Rows != null && count >= prior) || count > prior * 1.35 + 2)

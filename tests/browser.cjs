@@ -190,6 +190,9 @@ async function main() {
       throw Error('Missing ' + selector + ' / ' + (await call('read', '.panel')));
     };
     await waitFor('.tabs');
+    await p.waitForFunction(() =>
+      [...document.fonts].some((face) => face.family === 'OmniCopyMi' && face.status === 'loaded')
+    );
     console.log('Preview', await call('read', '.tabs'));
     await p.waitForTimeout(150);
     const size = await call('shot');

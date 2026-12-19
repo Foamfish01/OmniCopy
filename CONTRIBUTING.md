@@ -11,12 +11,15 @@
 
 ## 修改代码
 
-1. 从 main 创建分支。扩展无需构建，直接加载 `extension/`，修改后在浏览器中重新加载。
+界面使用小米 [MiSans Medium](https://hyperos.mi.com/font/zh/download/)，字体仍适用小米的字体许可，项目的 MIT 协议仅适用于代码。请先阅读授权条款。`./tools/fonts.ps1 -Download` 从小米官网下载字包，校验 TTF 和 WOFF2。已有官方解压包时，可改用 `./tools/fonts.ps1 -Source "path/to/MiSans"` 指向同时包含 `ttf` 和 `woff2` 的目录。构建过程无需向系统安装字体。
+
+1. 从 main 创建分支。先准备字体资源，之后直接加载 `extension/`，修改后在浏览器中重新加载。
 2. 网页提取规则请在 [tests/browser.cjs](tests/browser.cjs) 增加最小页面样例，检查选中项和不应带入的项。不要在打包扩展中加入测试用站点授权。
-3. Windows 部分以系统 .NET Framework 编译器为基准。新增扩展资源时，同时更新 [编译脚本](tools/build.ps1)、[打包脚本](tools/package.ps1) 和内嵌文件数量测试。修改 `extension/zip.js` 后请同步 `docs/zip.js`。
+3. Windows 部分以系统 .NET Framework 编译器为基准。新增扩展资源时，请更新 [编译脚本](tools/build.ps1) 和内嵌文件数量测试。独立扩展包复用编译资源清单。`npm run build:site` 生成 `.temp/site/`，官网和扩展共享同一份图标与导出模块。
 4. 浏览器测试使用临时配置。PowerShell 7 下运行以下命令。
 
 ```powershell
+./tools/fonts.ps1 -Download
 npm ci --ignore-scripts
 npx --no-install playwright-core install chromium --no-shell
 ./tools/package.ps1

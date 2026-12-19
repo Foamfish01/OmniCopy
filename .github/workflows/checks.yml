@@ -8,6 +8,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
+      - name: Prepare verified MiSans resources
+        shell: pwsh
+        run: ./tools/fonts.ps1 -Download
       - name: Compile and test on a disposable clipboard
         shell: pwsh
         env:
@@ -29,3 +32,28 @@ jobs:
         env:
           OMNICOPY_DISPOSABLE_CLIPBOARD: 'yes'
         run: ./tests/hosted.ps1
+
+  pages:
+    needs: windows
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - shell: pwsh
+        run: ./tools/fonts.ps1 -Download
+      - run: node tools/site.cjs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .temp/site
+      - id: publish
+        uses: actions/deploy-pages@v5

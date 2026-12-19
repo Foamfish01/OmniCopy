@@ -1,4 +1,5 @@
-OmniCopy 万能框选 · Windows 公开测试版 0.1.0
+OmniCopy 万能框选 · Windows 公开测试版 0.2.0
+界面字体 MiSans Medium 由小米提供，适用小米字体许可 https://hyperos.mi.com/font/zh/download/
 https://github.com/Foamfish01/OmniCopy
 本包已经内置浏览器扩展，无需重复下载。建议使用 Windows 10/11 x64 与 .NET Framework 4.8。
 
@@ -12,7 +13,7 @@ https://github.com/Foamfish01/OmniCopy
 本机文字识别需要 Windows 对应语言的 OCR 组件。小字、混合语言、复杂表格可能识别错误。
 
 在浏览器中使用全部功能
-1. 点「安装助手」。助手将扩展和通信程序安装到当前用户的 %LocalAppData%\OmniCopy，无需管理员权限。
+1. 进入「浏览器扩展」，点「安装助手」。助手将扩展和通信程序安装到当前用户的 %LocalAppData%\OmniCopy，无需管理员权限。
 2. 在 Chrome 地址栏打开 chrome://extensions/ 或在 Edge 打开 edge://extensions/，开启开发人员模式。
 3. 回到助手点「复制扩展路径」。在浏览器点「加载已解压的扩展」，在文件夹地址栏粘贴路径，打开并选定此目录。
 4. 打开 https://foamfish01.github.io/OmniCopy/ ，按 Alt + Shift + X 或点击扩展图标，框选三张海报试试。
@@ -22,6 +23,6 @@ https://github.com/Foamfish01/OmniCopy
 注意事项
 智能粘贴会覆盖当前剪贴板。复制新内容、双击托盘图标、浏览器断开或 10 分钟到期都会结束切换。
 图片暂存在 %LocalAppData%\OmniCopy\Cache，之后使用智能粘贴时会尝试清理超过 24 小时的缓存。
-更新时退出智能粘贴，运行新版程序，点「更新 / 修复」，在浏览器重新加载扩展。
-移除时退出智能粘贴，运行本程序点「卸载助手」，在浏览器移除扩展，最后可删除 %LocalAppData%\OmniCopy。
+更新时退出智能粘贴，运行新版程序，在「浏览器扩展」中点「更新 / 修复」，在浏览器重新加载扩展。
+移除时退出智能粘贴，运行本程序，在「浏览器扩展」中点「卸载助手」，在浏览器移除扩展，最后可删除 %LocalAppData%\OmniCopy。
 请在分享前检查数据和链接。隐私说明见 https://foamfish01.github.io/OmniCopy/privacy.html

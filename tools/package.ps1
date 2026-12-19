@@ -10,12 +10,9 @@ $manifest = Get-Content -LiteralPath (Join-Path $extension 'manifest.json') -Raw
 $assembly = [System.Reflection.Assembly]::Load([System.IO.File]::ReadAllBytes($exe))
 if ($assembly.GetName().Version.ToString(3) -ne $manifest.version) { throw 'App version mismatch' }
 if ($manifest.host_permissions) { throw 'Persistent site permissions are not part of the release' }
-if ((Get-FileHash -LiteralPath (Join-Path $root 'docs/zip.js')).Hash -ne (Get-FileHash -LiteralPath (Join-Path $extension 'zip.js')).Hash) {
-    throw 'The demo and extension must share a workbook writer'
-}
 $win = [ordered]@{'OmniCopy.exe'=$exe; 'LICENSE'=Join-Path $root 'LICENSE'}
 $web = [ordered]@{'LICENSE'=Join-Path $root 'LICENSE'}
-$files = @('manifest.json','worker.js','capture.js','engine.js','zip.js','help.html','help.js','icons/16.png','icons/32.png','icons/48.png','icons/128.png')
+$files = $assembly.GetManifestResourceNames() | Where-Object { $_.StartsWith('addon/') } | ForEach-Object { $_.Substring(6) }
 foreach ($name in $files) {
     $path = Join-Path $extension $name
     $stream = $assembly.GetManifestResourceStream("addon/$name")
@@ -26,6 +23,14 @@ foreach ($name in $files) {
     } finally { $stream.Dispose() }
     $web["extension/$name"] = $path
 }
+
+$fontSource=Join-Path $extension 'MiSans-Medium.ttf'
+$reader=[System.Resources.ResourceManager]::new('OmniCopy.g',$assembly)
+$stream=$reader.GetStream('fonts/misans-medium.ttf')
+try{
+    if((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash -LiteralPath $fontSource).Hash){throw 'Embedded typeface mismatch'}
+}finally{$stream.Dispose()}
+$web['extension/MiSans-Medium.ttf']=$fontSource
 
 function Write-OmniBundle([string]$Name, $Entries, [string]$Guide) {
     $file = Join-Path $dist $Name

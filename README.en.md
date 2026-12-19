@@ -1,6 +1,6 @@
 # OmniCopy
 
-[中文](README.md) · [Try the interactive demo](https://foamfish01.github.io/OmniCopy/) · [Download v0.1.0](https://github.com/Foamfish01/OmniCopy/releases/tag/v0.1.0) · [MIT](LICENSE)
+[中文](README.md) · [Try the interactive demo](https://foamfish01.github.io/OmniCopy/) · [Download v0.2.0](https://github.com/Foamfish01/OmniCopy/releases/tag/v0.2.0) · [MIT](LICENSE)
 
 Drag a rectangle around a set of listings. Take the screenshot into a chat, paste a table into a spreadsheet, or save the individual images. OmniCopy processes the selection locally. The current interface is in Simplified Chinese.
 
@@ -8,14 +8,14 @@ Drag a rectangle around a set of listings. Take the screenshot into a chat, past
 
 ## Getting started
 
-- **Browser only**. Unzip [OmniCopy-Extension.zip](https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Extension.zip) to a permanent directory.
-- **Windows 10/11 x64**. Extract [OmniCopy-Windows.zip](https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Windows.zip) and run `OmniCopy.exe`. This includes the extension. Choose **安装助手** to install for the current user, then **复制扩展路径** to copy the extension folder path. No administrator rights or startup service are required.
+- **Browser only**. Unzip [OmniCopy-Extension.zip](https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/OmniCopy-Extension.zip) to a permanent directory.
+- **Windows 10/11 x64**. Extract [OmniCopy-Windows.zip](https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/OmniCopy-Windows.zip) and run `OmniCopy.exe`. This includes the extension. Choose **浏览器扩展** and then **安装助手** to install for the current user, then **复制扩展路径** to copy the extension folder path. No administrator rights or startup service are required.
 
 1. Open `chrome://extensions/` or `edge://extensions/`, enable Developer mode and choose Load unpacked. Select the directory containing `manifest.json`.
 2. Visit the [demo](https://foamfish01.github.io/OmniCopy/#demo) or another ordinary HTTPS page. Press **Alt + Shift + X** or click the extension icon. Drag to select an area and release to preview.
 3. Switch between screenshot, table, images, links and text. Edit cells and choose columns, copy the results or save PNG, XLSX, CSV, ZIP, Markdown and plain text. Press Esc to leave.
 
-This public beta is distributed as an unpacked extension and an unsigned Windows executable. Compare the SHA-256 digest with [the published checksums](https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/SHA256SUMS.txt). The desktop executable requires .NET Framework 4.8.
+This public beta is distributed as an unpacked extension and an unsigned Windows executable. Compare the SHA-256 digest with [the published checksums](https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/SHA256SUMS.txt). The desktop executable requires .NET Framework 4.8.
 
 ## Windows features
 
@@ -42,9 +42,12 @@ Smart Paste replaces your clipboard. A new copy, a double-click on the tray icon
 
 ## Development
 
+The code is MIT licensed. [MiSans Medium by Xiaomi](https://hyperos.mi.com/font/zh/download/) is covered by its own terms. Review them before preparing the embedded resources. The script below downloads the official package and verifies the TTF and WOFF2. Alternatively, run `./tools/fonts.ps1 -Source "path/to/MiSans"` on a local distribution containing both folders. No system-wide font installation is needed.
+
 Load the source `extension/` folder directly. For Windows packaging and tests, use PowerShell 7, .NET Framework 4.8 and Node.js.
 
 ```powershell
+./tools/fonts.ps1 -Download
 npm ci --ignore-scripts
 npx --no-install playwright-core install chromium --no-shell
 ./tools/package.ps1

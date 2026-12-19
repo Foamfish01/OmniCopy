@@ -15,6 +15,7 @@ $common+='/r:System.Xaml.dll'
 $common+='/r:System.Data.dll'
 $common+="/win32manifest:$root\native\app.manifest"
 $common+="/resource:$root\native\Shell.xaml,OmniCopy.Shell"
+$common+="/resource:$root\docs\art\prism.jpg,OmniCopy.Prism"
 $metadata=Join-Path $env:WINDIR 'System32\WinMetadata'
 foreach($part in @('Foundation','Media','Globalization','Storage','Graphics')){
     $reference=Join-Path $metadata "Windows.$part.winmd"
@@ -23,6 +24,18 @@ foreach($part in @('Foundation','Media','Globalization','Storage','Graphics')){
 $common+='/r:System.Runtime.dll'
 $common+='/r:System.Runtime.WindowsRuntime.dll'
 $common+='/r:System.Runtime.InteropServices.WindowsRuntime.dll'
+$font=Join-Path $root 'extension/MiSans-Medium.ttf'
+if(-not (Test-Path -LiteralPath $font)){throw 'Prepare MiSans first. See CONTRIBUTING.md.'}
+$fontResource=Join-Path $root '.temp/fonts/MiSans.resources'
+$writer=[System.Resources.ResourceWriter]::new($fontResource)
+$inputFont=[IO.File]::OpenRead($font)
+try{
+    $writer.AddResource('fonts/misans-medium.ttf',$inputFont)
+    $writer.Generate()
+}finally{
+    $writer.Dispose()
+    $inputFont.Dispose()
+}
 $addon=Join-Path $root 'extension'
 $resources=@('manifest.json','help.html','help.js','capture.js','worker.js','engine.js','zip.js','icons/16.png','icons/32.png','icons/48.png','icons/128.png')
 foreach($name in $resources){
@@ -31,14 +44,14 @@ foreach($name in $resources){
 }
 $icon=Join-Path $root 'native\app.ico'
 $exe=Join-Path $dist 'OmniCopy.exe'
-$compileArgs=$common+@('/target:winexe',"/out:$exe","/win32icon:$icon")+$source
+$compileArgs=$common+@("/resource:$fontResource,OmniCopy.g.resources",'/target:winexe',"/out:$exe","/win32icon:$icon")+$source
 & $compiler @compileArgs
 if($LASTEXITCODE -ne 0){throw "Compilation failed: $LASTEXITCODE"}
 Write-Output "Built $exe"
 if($Test){
     $testExe=Join-Path $dist 'NativeTests.exe'
     $suite=Join-Path $root 'tests\NativeTests.cs'
-    $testArgs=$common+@('/target:exe',"/out:$testExe",'/main:NativeTests',"/win32icon:$icon")+$source+@($suite)
+    $testArgs=$common+@("/resource:$fontResource,NativeTests.g.resources",'/target:exe',"/out:$testExe",'/main:NativeTests',"/win32icon:$icon")+$source+@($suite)
     & $compiler @testArgs
     if($LASTEXITCODE -ne 0){throw "Test compilation failed: $LASTEXITCODE"}
     & $testExe

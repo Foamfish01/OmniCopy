@@ -77,6 +77,52 @@ internal class NativeTests {
             view.Window.Close();
         }
     }
+    // Offscreen only. Each incremental frame must match a fresh render, even
+    // when the drag reverses direction across its anchor or hits a screen edge.
+    static void CheckDirtyRegions() {
+        var bounds = new Rectangle(0, 0, 910, 600);
+        using (var screen = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppRgb)) using (
+            var view =
+                new Bitmap(bounds.Width, bounds.Height,
+                           PixelFormat.Format32bppPArgb)) using (var reference =
+                                                                     new Bitmap(bounds.Width, bounds.Height,
+                                                                                PixelFormat.Format32bppPArgb)) {
+            using (var canvas = Graphics.FromImage(screen)) using (
+                var brush = new System.Drawing.Drawing2D.LinearGradientBrush(bounds, Color.SteelBlue,
+                                                                             Color.White, 30f)) {
+                canvas.FillRectangle(brush, bounds);
+            }
+            using (var picker = new DesktopPicker(screen, bounds)) using (
+                var actual = Graphics.FromImage(view)) using (var expected = Graphics.FromImage(reference)) {
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                var paint = typeof(DesktopPicker).GetMethod("OnPaint", flags);
+                Action<string, object> set = (key, value) =>
+                    typeof(DesktopPicker).GetField(key, flags).SetValue(picker, value);
+                var origin = new Point(439, 302);
+                set("origin", origin);
+                set("tracking", true);
+                foreach (var point in new[] { new Point(631, 456), new Point(716, 503), new Point(698, 480),
+                                              new Point(138, 518), new Point(20, 5), new Point(910, 600),
+                                              new Point(439, 210), new Point(550, 175) }) {
+                    set("pointer", point);
+                    set("region", DesktopPicker.RegionFor(origin, point, bounds));
+                    paint.Invoke(picker, new object[] { new PaintEventArgs(actual, bounds) });
+                    set("hasFrame", false);
+                    paint.Invoke(picker, new object[] { new PaintEventArgs(expected, bounds) });
+                    using (var a = new MemoryStream()) using (var b = new MemoryStream()) {
+                        view.Save(a, ImageFormat.Bmp);
+                        reference.Save(b, ImageFormat.Bmp);
+                        if (!a.GetBuffer().SequenceEqual(b.GetBuffer()))
+                            throw new Exception("Stale pixels at " + point);
+                    }
+                }
+            }
+            using (var crop = screen.Clone(new Rectangle(2, 3, 50, 60), screen.PixelFormat)) {
+                Assert(crop.Size == new Size(50, 60),
+                       "Incremental picker matches full repaint and releases bitmap");
+            }
+        }
+    }
     static void CheckLayout() {
         var area =
             DesktopPicker.RegionFor(new Point(180, 95), new Point(-30, 45), new Rectangle(0, 0, 120, 100));
@@ -98,6 +144,15 @@ internal class NativeTests {
     static void RenderUI(Shell shell, string name) {
         var root = shell.Root;
         shell.Window.Content = null;
+        var face = System.Windows.Documents.TextElement.GetFontFamily(root);
+        var actual = new System.Windows.Media.Typeface(face, System.Windows.FontStyles.Normal,
+                                                       System.Windows.FontWeights.Medium,
+                                                       System.Windows.FontStretches.Normal);
+        System.Windows.Media.GlyphTypeface glyph;
+        Assert(actual.TryGetGlyphTypeface(out glyph), "Resolved launcher typeface");
+        Console.WriteLine("Typeface: " + glyph.FontUri);
+        Assert(glyph.FontUri.ToString().ToLowerInvariant().Contains("misans-medium.ttf"),
+               "MiSans resource loaded");
         int w = (int)shell.Window.Width, h = (int)shell.Window.Height;
         root.Measure(new System.Windows.Size(w, h));
         root.Arrange(new System.Windows.Rect(0, 0, w, h));
@@ -131,6 +186,7 @@ internal class NativeTests {
                 home.Window.Close();
             }
             CheckLayout();
+            CheckDirtyRegions();
             if (hosted) {
                 CheckPicker();
                 string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OmniCopy.exe");
@@ -149,7 +205,7 @@ internal class NativeTests {
                 Setup.InstallFrom(executable);
             }
             if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_OCR") == "yes") {
-                using (var sampleImage = new Bitmap(800, 145)) using (
+                using (var sampleImage = new Bitmap(560, 170)) using (
                     var pen = Graphics.FromImage(
                         sampleImage)) using (var encoded =
                                                  new MemoryStream()) using (var typeface =
@@ -158,6 +214,7 @@ internal class NativeTests {
                                                                                          FontStyle.Regular,
                                                                                          GraphicsUnit.Pixel)) {
                     pen.Clear(Color.White);
+                    pen.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
                     pen.DrawString("OmniCopy 2026", typeface, Brushes.Black, 12, 4);
                     pen.DrawString("测试文字识别", typeface, Brushes.Black, 12, 64);
                     sampleImage.Save(encoded, ImageFormat.Png);
@@ -167,16 +224,17 @@ internal class NativeTests {
                     Console.WriteLine("Recognized: " + task.Result);
                     Assert(task.Result.Contains("2026"), "OCR digits");
                     Assert(task.Result.Contains("文字识别"), "OCR Chinese");
-                    using (var label = new Font("Microsoft YaHei UI", 25.333334f, FontStyle.Regular,
-                                                GraphicsUnit.Pixel)) {
+                    using (var label =
+                               new Font("Microsoft YaHei UI", 26f, FontStyle.Regular, GraphicsUnit.Pixel)) {
+
                         pen.Clear(Color.White);
                         for (int i = 0; i < 3; i++) {
-                            pen.DrawString(new[] { "项目", "海报", "画册" }[i], label, Brushes.Black, 38,
-                                           6 + i * 44);
-                            pen.DrawString(new[] { "数量", "25", "50" }[i], label, Brushes.Black, 324,
-                                           6 + i * 44);
-                            pen.DrawString(new[] { "单价", "12", "39" }[i], label, Brushes.Black, 636,
-                                           6 + i * 44);
+                            pen.DrawString(new[] { "商品名称", "艺术海报", "摄影画册" }[i], label,
+                                           Brushes.Black, 38, 10 + i * 51);
+                            pen.DrawString(new[] { "订购数量", "25", "50" }[i], label, Brushes.Black, 233,
+                                           10 + i * 51);
+                            pen.DrawString(new[] { "商品单价", "12", "39" }[i], label, Brushes.Black, 428,
+                                           10 + i * 51);
                         }
                     }
                     using (var img = new MemoryStream()) {
@@ -189,14 +247,26 @@ internal class NativeTests {
                             reading.Rows == null
                                 ? "No grid"
                                 : string.Join(" / ", reading.Rows.Select(row => string.Join(",", row))));
-                        Assert(reading.Rows != null && reading.Rows.Length == 3 && reading.Rows[1][1] == "25" &&
-                                   reading.Rows[2][2] == "39",
+                        Assert(reading.Rows != null && reading.Rows.Length == 3 &&
+                                   reading.Rows.All(row => row.Length == 3) &&
+                                   reading.Rows[0][1] == "订购数量" && reading.Rows[1][2] == "12" &&
+                                   reading.Rows[1][1] == "25" && reading.Rows[2][2] == "39",
                                "Real local OCR 3x3 alignment");
                         if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER") == "yes") {
                             {
                                 var form = new DesktopResult(sampleImage);
                                 form.Apply(reading);
                                 RenderUI(form, "desktop");
+                                form.Zoom(true);
+                                Assert(form.Get<System.Windows.Controls.Image>("Shot").Width ==
+                                           sampleImage.Width,
+                                       "Pixel preview");
+                                form.Zoom(false);
+                                Assert(double.IsNaN(form.Get<System.Windows.Controls.Image>("Shot").Width),
+                                       "Fit preview");
+                                Assert(form.CopyValue().Contains("25\t12") &&
+                                           form.CopyValue(true).Contains("\"25\",\"12\""),
+                                       "Edited table export");
                                 form.Window.Close();
                             }
                         }
@@ -204,7 +274,7 @@ internal class NativeTests {
                 }
             }
             string unpack = Path.Combine(cache, "test extension");
-            Assert(Program.Unpack(unpack) == 11 && File.Exists(Path.Combine(unpack, "icons", "48.png")) &&
+            Assert(Program.Unpack(unpack) == 12 && File.Exists(Path.Combine(unpack, "icons", "48.png")) &&
                        File.ReadAllText(Path.Combine(unpack, "manifest.json")).Contains("OmniCopy"),
                    "Embedded extension extraction");
             Assert(Routing.Choose("EXCEL", "") == Kind.Sheet && Routing.Choose("et", "") == Kind.Sheet,

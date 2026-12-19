@@ -6,11 +6,13 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 using System.Windows.Threading;
 
@@ -28,11 +30,52 @@ namespace OmniCopy {
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr window, int attribute,
                                                                           ref int value, int length);
 
+        // Decode once per process. Only the decorative layer can be blurred.
+        static readonly Lazy<BitmapImage> Prism = new Lazy<BitmapImage>(() => {
+            using (var image = Assembly.GetExecutingAssembly().GetManifestResourceStream("OmniCopy.Prism")) {
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.StreamSource = image;
+                bitmap.EndInit();
+                bitmap.Freeze();
+                return bitmap;
+            }
+        });
+        void Backdrop(IntPtr hwnd) {
+            int round = 2;
+            DwmSetWindowAttribute(hwnd, 33, ref round, 4);
+            const int SystemBackdropType = 38;
+            int acrylic = 3;
+            if (SystemParameters.HighContrast ||
+                DwmSetWindowAttribute(hwnd, SystemBackdropType, ref acrylic, 4) != 0)
+                return;
+            WindowChrome.GetWindowChrome(Window).GlassFrameThickness = new Thickness(-1);
+            Window.Background = Brushes.Transparent;
+            HwndSource.FromHwnd(hwnd).CompositionTarget.BackgroundColor = Colors.Transparent;
+            Get<Grid>("Material").Background = Brushes.Transparent;
+            Get<Image>("Artwork").Opacity = .78;
+        }
         protected Shell(bool result) {
             using (var source = Assembly.GetExecutingAssembly().GetManifestResourceStream("OmniCopy.Shell"))
                 Root = (Grid)XamlReader.Load(source);
 
-            Window = new Window { Title = result ? "OmniCopy · 框选结果" : "OmniCopy · 万能框选",
+            Get<Image>("Artwork").Source = Prism.Value;
+            Get<Image>("Artwork").Visibility =
+                SystemParameters.HighContrast ? Visibility.Hidden : Visibility.Visible;
+            if (!result) {
+                Get<Image>("FrostArt").Source = SystemParameters.HighContrast ? null : Prism.Value;
+                var frost = Get<Grid>("Frost");
+                frost.SizeChanged += (s, e) => frost.Clip = new RectangleGeometry(new Rect(e.NewSize), 26, 26);
+            } else
+                Get<Border>("Wash").Background = new SolidColorBrush(Color.FromArgb(148, 244, 250, 255));
+            var assembly = Assembly.GetExecutingAssembly().GetName().Name;
+            var family = new FontFamily(new Uri("pack://application:,,,/"),
+                                        "/" + assembly + ";component/fonts/#MiSans Medium");
+            TextElement.SetFontFamily(Root, family);
+            TextElement.SetFontWeight(Root, FontWeights.Medium);
+            Window = new Window { FontFamily = family,
+                                  Title = result ? "OmniCopy · 框选结果" : "OmniCopy · 万能框选",
                                   WindowStyle = WindowStyle.None,
                                   ResizeMode = ResizeMode.CanMinimize,
                                   WindowStartupLocation = WindowStartupLocation.CenterScreen,
@@ -53,10 +96,7 @@ namespace OmniCopy {
                                        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
             } else
                 Window.Content = Root;
-            Window.SourceInitialized += (s, e) => {
-                int round = 2;
-                DwmSetWindowAttribute(new WindowInteropHelper(Window).Handle, 33, ref round, 4);
-            };
+            Window.SourceInitialized += (s, e) => { Backdrop(new WindowInteropHelper(Window).Handle); };
             Window.Closed += (s, e) => {
                 closed = true;
                 notices.Stop();
@@ -140,7 +180,7 @@ namespace OmniCopy {
                 HwndSource.FromHwnd(handle).AddHook(OnMessage);
             };
             Window.Closing += (s, e) => ReleaseKey();
-            Window.ContentRendered += (s, e) => Reveal(Get<Grid>("Lens"));
+            Window.ContentRendered += (s, e) => Reveal(Get<Grid>("Intro"));
             Window.PreviewKeyDown += (s, e) => {
                 if (e.Key == Key.Escape && Get<StackPanel>("InstallPane").IsVisible) {
                     OpenBrowser(false);
@@ -192,8 +232,12 @@ namespace OmniCopy {
         internal void OpenBrowser(bool show) {
             var home = Get<Grid>("Home");
             var install = Get<StackPanel>("InstallPane");
+            Get<Image>("Artwork").Effect =
+                show ? new System.Windows.Media.Effects.BlurEffect { Radius = 24 } : null;
+            Get<Border>("Wash").Opacity = show ? .85 : 1;
             home.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
             install.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            Get<TextBlock>("Credit").Visibility = install.Visibility;
             Get<Border>("Toast").Visibility = Visibility.Collapsed;
             if (show)
                 Refresh();
@@ -206,8 +250,7 @@ namespace OmniCopy {
             Get<Button>("Remove").IsEnabled = installed;
             Get<Button>("CopyPath").IsEnabled = Get<Button>("Folder").IsEnabled =
                 File.Exists(Path.Combine(Program.Addon, "manifest.json"));
-            Get<TextBlock>("BrowserHint").Text =
-                installed ? "助手已安装，管理扩展或打开练习页" : "提取网页图片、链接，按窗口智能粘贴";
+            Get<TextBlock>("BrowserHint").Text = installed ? "管理扩展" : "连接 Chrome 或 Edge";
         }
         void ReleaseKey() {
             if (registered)

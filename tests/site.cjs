@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 
 async function main() {
   const base = process.env.OMNI_SITE || 'https://omnicopy.invalid/';
+  const output = process.env.OMNI_SITE ? null : require('../tools/site.cjs');
   const browser = await chromium.launch({
     executablePath: process.env.OMNI_CHROMIUM || chromium.executablePath(),
     headless: true,
@@ -22,7 +23,7 @@ async function main() {
         const url = new URL(route.request().url());
         const filename = url.pathname.slice(1) || 'index.html';
         if (!/^[a-z0-9./-]+$/i.test(filename) || filename.includes('..')) return route.abort();
-        await route.fulfill({ path: path.join(__dirname, '..', 'docs', filename) });
+        await route.fulfill({ path: path.join(output, filename) });
       });
     await p.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', {
@@ -38,6 +39,13 @@ async function main() {
     });
     await p.goto(base, { waitUntil: 'load' });
     await p.waitForSelector('.result table');
+    await p.evaluate(() => document.fonts.ready);
+    assert.ok(
+      await p.evaluate(() =>
+        [...document.fonts].some((face) => face.family === 'OmniMi' && face.status === 'loaded')
+      ),
+      'MiSans web font loaded'
+    );
     const modes = ['sheet', 'shot', 'files', 'urls'];
     for (const width of [320, 375, 600, 768, 912, 1024, 1440]) {
       await p.setViewportSize({ width, height: 840 });
@@ -49,6 +57,11 @@ async function main() {
           width + ' px overflow: ' + mode
         );
       }
+    }
+    for (const view of ['setup', 'desktop']) {
+      await p.click('[data-screen="' + view + '"]');
+      await p.locator('#native-view').evaluate((img) => img.decode());
+      assert.ok(await p.locator('#native-view').evaluate((img) => img.naturalWidth >= 1080));
     }
     await p.click('#watch');
     await p.waitForFunction(() => document.querySelector('video').currentTime > 0.05, null, {

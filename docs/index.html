@@ -10,11 +10,12 @@
   <meta property="og:description" content="框一次网页，粘贴成表格、截图或独立图片。">
   <meta property="og:image" content="https://foamfish01.github.io/OmniCopy/art/social.png">
   <link rel="icon" href="art/icon.png">
+  <link rel="preload" href="MiSans-Medium.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="zip.js" defer></script>
   <script src="site.js" defer></script>
 </head>
-<body>
+<body class="landing">
 <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
   <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.58.11.79-.25.79-.55v-2.19c-3.2.69-3.87-1.36-3.87-1.36-.52-1.32-1.28-1.67-1.28-1.67-1.05-.72.08-.7.08-.7 1.15.09 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.11-.75.41-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.17a11 11 0 0 1 5.76 0c2.2-1.48 3.16-1.17 3.16-1.17.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.38-5.26 5.67.42.36.78 1.06.78 2.14v3.18c0 .31.21.67.8.55A11.5 11.5 0 0 0 12 .8Z"/></symbol>
   <symbol id="dl" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
@@ -27,25 +28,25 @@
 <header class="wrap">
   <a href="./" class="brand"><img width="36" height="36" alt="" src="art/icon.png">OmniCopy</a>
   <nav aria-label="主导航">
-    <a class="extra" href="#demo">在线体验</a><a href="#install">安装指南</a><a class="extra" href="#questions">常见问题</a>
+    <a class="extra" href="#demo">在线体验</a><a href="#install">安装指南</a><a class="extra" href="#desktop">桌面框选</a>
     <a class="repo" href="https://github.com/Foamfish01/OmniCopy"><svg><use href="#github"/></svg>GitHub</a>
   </nav>
 </header>
 <main>
 <section class="hero wrap">
   <div class="intro">
-    <div class="version"><i></i> v0.1.0 公开测试版<button id="watch" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path fill="currentColor" stroke="none" d="M8 6.1 14 10l-6 3.9z"/></svg>看操作演示</button></div>
-    <h1>网页框一次，<br>粘贴随你选。</h1>
-    <p>把网页上的内容框起来。发给朋友是截图，贴进 Excel 是表格，放进文件夹是独立图片。</p>
+    <div class="version"><a href="https://github.com/Foamfish01/OmniCopy/releases/tag/v0.2.0">v0.2.0 测试版</a><button id="watch" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path fill="currentColor" stroke="none" d="M8 6.1 14 10l-6 3.9z"/></svg>看操作演示</button></div>
+    <h1>框选一次，<br>随处粘贴。</h1>
+    <p>框住网页上的一组内容，粘贴到聊天窗口是截图，到 Excel 是表格，到文件夹是独立图片。</p>
     <div class="actions">
-      <a class="cta" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Windows.zip"><svg><use href="#dl"/></svg>下载 Windows 版</a>
-      <a class="link" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Extension.zip">仅下载扩展 <span>↗</span></a>
+      <a class="cta" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/OmniCopy-Windows.zip"><svg><use href="#dl"/></svg>下载 Windows 版</a>
+      <a class="link" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/OmniCopy-Extension.zip">仅下载扩展 <span>↗</span></a>
     </div>
-    <div class="support">Chrome / Edge 扩展　·　Windows 助手　·　MIT 开源</div>
+    <div class="support">支持 Chrome 和 Edge　·　本机处理　·　MIT 开源</div>
   </div>
   <div class="stage" id="demo" aria-label="海报商店交互示例">
     <div class="canvas">
-      <div class="samplebar"><span><b>周末画报</b> / 插画海报</span><span>点选或拖选海报</span></div>
+      <div class="samplebar"><span><b>海报收藏</b></span><span>点击或拖选试试</span></div>
       <div class="selection">
         <div class="tiles">
           <article id="bay" data-omnicopy-card><a href="#bay" role="button" aria-pressed="true" draggable="false"><img src="art/bay.svg" alt="晴日海湾" draggable="false"><span><b data-title>晴日海湾</b><em>¥39</em></span></a></article>
@@ -70,19 +71,21 @@
 </section>
 <dialog id="movie" aria-labelledby="movie-title">
   <div class="movie-title"><strong id="movie-title">一次框选，五种结果</strong><button aria-label="关闭演示" autofocus><svg viewBox="0 0 20 20"><path d="m4 4 12 12M4 16 16 4"/></svg></button></div>
-  <video controls playsinline muted preload="none" width="1280" height="800" aria-label="扩展实录。框选三张海报，预览截图，更改表格列，分别查看图片、链接和文字。"><source src="art/demo.mp4" type="video/mp4"><source src="art/demo.webm" type="video/webm"><a href="art/demo.mp4">下载 MP4</a></video>
+  <video controls playsinline muted preload="none" width="1280" height="800" aria-label="扩展实录。框选三张海报，预览截图，更改表格列，分别查看图片、链接和文字。"><source src="art/demo.mp4" type="video/mp4"><a href="art/demo.mp4">下载 MP4</a></video>
+  <img class="movie-fallback" hidden alt="框选与五种结果的扩展实录">
   <p>在网页中拖动鼠标，松开后可切换截图、表格、图片、链接和文字。<a href="art/demo.mp4" download>下载视频</a></p>
 </dialog>
 <section class="desktop wrap" id="desktop">
   <div>
-    <span class="eyebrow">WINDOWS　/　桌面框选</span>
+    <span class="eyebrow">Windows 桌面框选</span>
     <h2>图片里的表格，<br>也能粘进 Excel。</h2>
-    <p class="lede">遇到不能选中文字的 PDF 或聊天截图，打开 Windows 版，点「开始框选」。它会在本机识别文字，遇到列对齐的简单表格，还能逐格校对再复制。</p>
+    <p class="lede">打开 Windows 版，点「开始框选」。在 PDF 或聊天截图上划出范围，就能提取文字。简单表格还能逐格校对，再复制到 Excel。</p>
     <p class="shortcut">免安装可用。勾选快捷键后，保持助手窗口打开，按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>X</kbd> 就能框选桌面。</p>
   </div>
   <figure>
-    <img src="art/desktop.png" width="740" height="580" alt="Windows 桌面框选把海报数量、单价等九个单元格识别成可编辑表格" loading="lazy">
-    <figcaption>Windows 本机识别样例　·　结果受清晰度、语言和行列间距影响</figcaption>
+    <div class="screens"><button aria-pressed="false" data-screen="setup">开始框选</button><button aria-pressed="true" data-screen="desktop">识别结果</button></div>
+    <img id="native-view" src="art/desktop.png" width="784" height="632" alt="Windows 桌面框选把海报数量、单价等九个单元格识别成可编辑表格" loading="lazy">
+    <figcaption>真实程序界面，使用合成表格样例</figcaption>
   </figure>
 </section>
 <section class="guide" id="install">
@@ -90,7 +93,7 @@
     <h2>开始框选网页</h2>
     <p class="lede">只用扩展就能复制和导出。Windows 版还支持智能粘贴和本机文字识别。</p>
     <div class="steps">
-      <article><span>1</span><h3>准备扩展</h3><p>解压 Windows 版，打开 <code>OmniCopy.exe</code>，点击「安装助手」并复制扩展路径。也可直接解压并保留<a href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Extension.zip">独立扩展</a>。</p></article>
+      <article><span>1</span><h3>准备扩展</h3><p>运行 <code>OmniCopy.exe</code>，进入「浏览器扩展」，点「安装助手」。也可直接解压并保留<a href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/OmniCopy-Extension.zip">独立扩展</a>。</p></article>
       <article><span>2</span><h3>加载扩展</h3><p>复制下方地址，在浏览器中打开。开启「开发人员模式」，点「加载已解压的扩展」，选择助手提供的目录或独立包内的 <code>extension</code> 文件夹。</p>
         <div class="browsers"><button data-address="edge://extensions/" aria-label="复制 Edge 扩展管理页地址"><svg><use href="#copy"/></svg>Edge 地址</button><button data-address="chrome://extensions/" aria-label="复制 Chrome 扩展管理页地址"><svg><use href="#copy"/></svg>Chrome 地址</button></div>
         <span id="address-note" role="status"></span></article>
@@ -102,7 +105,7 @@
 <section class="faq wrap" id="questions">
   <h2>常见问题</h2>
   <div>
-    <details><summary>要分别安装哪几个程序？</summary><p>Windows 下载包已经包含扩展。点「开始框选」即可直接识别桌面内容。要提取网页链接和独立图片，需要在浏览器加载扩展。想按窗口切换粘贴格式，需要同时使用扩展与 Windows 助手。其他系统可单独下载扩展。</p></details>
+    <details><summary>要分别安装哪几个程序？</summary><p>Windows 下载包已经包含扩展。请在程序首页进入「浏览器扩展」安装或管理。点「开始框选」即可直接识别桌面内容。要提取网页链接和独立图片，需要在浏览器加载扩展。想按窗口切换粘贴格式，需要同时使用扩展与 Windows 助手。其他系统可单独下载扩展。</p></details>
     <details><summary>我的截图会上传吗？</summary><p>扩展在你主动框选时读取当前标签页，在本机裁切和提取，不向服务器上传选区。Windows 助手会将图片暂存到当前用户的本地目录。注意系统剪贴板历史和跨设备同步可能保留副本。<a href="privacy.html">查看隐私说明</a>。</p></details>
     <details><summary>哪些页面可以用？</summary><p>适用于普通网页的可见区域。浏览器设置、扩展商店和内置 PDF 页面受浏览器限制。视频、画布和跨域嵌入页面通常只能截图。推荐在 HTTPS 网站使用。桌面框选适用于可正常截图的窗口，受保护的内容可能显示黑屏。</p></details>
     <details><summary>能把图片和表格变成可编辑的内容吗？</summary><p>在「表格」页点击单元格修改，勾选需要的列，复制到 Excel 或保存成 XLSX、CSV 文件。图片里的字可以在「截图」页选语言，点「识别文字」，再校对和复制。识别功能需要 Windows 助手以及系统中可用的 OCR 语言包。对于简单、对齐的表格，若出现「识别表格」页即可编辑并导出。合并单元格和复杂版式可能错位，请核对。</p></details>
@@ -112,5 +115,5 @@
   </div>
 </section>
 </main>
-<footer class="wrap"><span>OmniCopy　© 2026 Foamfish01</span><a href="privacy.html">隐私说明</a><a href="https://github.com/Foamfish01/OmniCopy/issues">问题反馈 ↗</a><a href="https://github.com/Foamfish01/OmniCopy/blob/main/LICENSE">MIT License</a></footer>
+<footer class="wrap"><span>OmniCopy　© 2026 Foamfish01</span><a href="https://hyperos.mi.com/font/zh/download/">字体 MiSans</a><a href="privacy.html">隐私说明</a><a href="https://github.com/Foamfish01/OmniCopy/issues">问题反馈 ↗</a><a href="https://github.com/Foamfish01/OmniCopy/blob/main/LICENSE">MIT License</a></footer>
 </body></html>

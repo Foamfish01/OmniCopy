@@ -7,6 +7,14 @@
   const host = document.createElement('div');
   host.style.cssText =
     'all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;display:block!important;pointer-events:auto!important';
+  // A content script cannot rely on @font-face declarations inside a shadow root.
+  // Scope the face to this overlay and remove it when the panel is dismissed.
+  const face = new FontFace('OmniCopyMi', 'url("' + chrome.runtime.getURL('MiSans-Medium.ttf') + '")', {
+    weight: '100 900',
+    display: 'swap',
+  });
+  document.fonts.add(face);
+  face.load().catch(() => document.fonts.delete(face));
   const root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = `
@@ -17,7 +25,7 @@
   --blue:#1459df;--ice:#ffffffa3;--focus:#2471ff;--edge:#ffffffeb;--green:#057355;--bad:#a32840;
   --glass:linear-gradient(142deg,#f7fcfff2,#e4f3ffca 46%,#d0e4ffc9 82%,#f4feffe2);
   --solid:linear-gradient(144deg,#faffff,#dceeff 50%,#cfdeff 85%,#eefbff);
-  font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:normal;text-align:left;direction:ltr;color:var(--ink)
+  font:14px/1.5 OmniCopyMi,"MiSans","Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:normal;text-align:left;direction:ltr;color:var(--ink)
 }
 button,a,input,textarea,select{font:inherit;color:inherit;letter-spacing:0}
 button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--edge);border-radius:15px;
@@ -133,6 +141,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
   const oldFocus = document.activeElement;
   const close = () => {
     abort.abort();
+    document.fonts.delete(face);
     host.remove();
     delete globalThis.__omniClose;
     if (oldFocus instanceof HTMLElement && oldFocus.isConnected && document.activeElement === document.body)
