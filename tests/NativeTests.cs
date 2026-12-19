@@ -132,9 +132,10 @@ internal class NativeTests {
             var data=new MemoryStream();
             using(var bitmap=new Bitmap(8,6)){bitmap.SetPixel(1,1,Color.Blue);bitmap.Save(data,ImageFormat.Png);}
             string url="data:image/png;base64,"+Convert.ToBase64String(data.ToArray());
-            var payload=new Packet{id=1,shot=url,text="你好 👋",images=new[]{url,url},rows=new[]{new[]{"书名","价格"},new[]{"蓝色","8"}}};
+            var payload=new Packet{id=1,shot=url,text="你好 👋",images=new[]{url,url},names=new[]{"01-海报.png","../other.png"},rows=new[]{new[]{"书名","价格"},new[]{"蓝色","8"}}};
             string json=Program.Json().Serialize(payload);
             using(var s=new Selection(Program.Json().Deserialize<Packet>(json),cache)){
+                Assert(s.Files[0].EndsWith("-01-海报.png") && Path.GetDirectoryName(s.Files[1])==Path.GetDirectoryName(s.Files[0]),"Descriptive filenames stay in the cache");
                 uint fmt;
                 var bits=Clip.Pack(s,Kind.Picture,out fmt);
                 Assert(fmt==8&&BitConverter.ToInt32(bits,4)==8,"CF_DIB width");
@@ -160,6 +161,7 @@ internal class NativeTests {
         using(var ui=new Control()){
             uint seq=Clip.Put(ui.Handle,s,Kind.Sheet,null);
             Assert(seq!=0 && Clipboard.GetText()==s.Sheet,"Isolated clipboard: Unicode table");
+            Assert(Clipboard.ContainsData("ExcludeClipboardContentFromMonitorProcessing"),"Exclude smart clipboard from Windows history");
             seq=Clip.Put(ui.Handle,s,Kind.Files,seq);
             Console.WriteLine("File sequence={0} now={1}, paths={2}",seq,Clip.GetClipboardSequenceNumber(),Clipboard.GetFileDropList().Count);
             Assert(seq!=0 && Clipboard.GetFileDropList().Count==2,"Isolated clipboard: file list");

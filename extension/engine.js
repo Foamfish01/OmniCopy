@@ -47,6 +47,19 @@
       }
     });
     const range = document.createRange();
+    // Whole ranges are cheap. Only bisect ranges that cross an edge of the selection.
+    function clippedText(node,first,end){
+      range.setStart(node,first);range.setEnd(node,end);
+      const rect=range.getBoundingClientRect();
+      if(!hit(rect))return '';
+      if(rect.left>=box.x && rect.top>=box.y && rect.right<=right && rect.bottom<=bottom)
+        return node.nodeValue.slice(first,end);
+      if(end-first<=1)return inside(rect)?node.nodeValue.slice(first,end):'';
+      let mid=first+Math.floor((end-first)/2);
+      if(mid<end && /[\uDC00-\uDFFF]/.test(node.nodeValue[mid]))mid++;
+      if(mid>=end)return inside(rect)?node.nodeValue.slice(first,end):'';
+      return clippedText(node,first,mid)+clippedText(node,mid,end);
+    }
     let n, seen=0, truncated=false;
     while ((n=walker.nextNode())) {
       if (++seen>60000 || parts.length>1000 || lines.length>1500){truncated=true;break;}
@@ -59,17 +72,8 @@
         const rects=[...range.getClientRects()].filter(hit);
         if(!rects.length)continue;
         const clipped = r.left<box.x || r.top<box.y || r.right>right || r.bottom>bottom;
-        let value=n.nodeValue;
-        if(clipped && n.length<=6000){
-          // Only include selected glyphs from a partially covered paragraph.
-          let buf='';
-          for(let i=0;i<n.length;i++){
-            range.setStart(n,i);range.setEnd(n,i+1);
-            const g=range.getBoundingClientRect();
-            if(inside(g) || (!g.width && buf && hit(g)))buf+=n.nodeValue[i];
-          }
-          value=buf;
-        } else if(clipped)continue;
+        if(clipped && n.length>250000){truncated=true;continue}
+        const value=clipped?clippedText(n,0,n.length):n.nodeValue;
         const s=norm(value);
         const probe=rects[0];
         const cover=document.elementFromPoint((Math.max(probe.left,box.x)+Math.min(probe.right,right))/2,
@@ -84,7 +88,7 @@
           if(!tables.has(table))tables.set(table,new Map());
           const trs=tables.get(table);
           if(!trs.has(row))trs.set(row,[]);
-          trs.get(row).push(norm(n.innerText));
+          trs.get(row).push(n);
         }else if(n.matches('a[href]')){
           const url=urlOf(n.href);
           if(url && url.length<=4096){
@@ -104,7 +108,28 @@
     let rows=[],kind='文字';
     const table=[...tables.values()].sort((a,b)=>b.size-a.size)[0];
     if(table && (table.size>1 || [...table.values()][0].length>1)){
-      rows=[...table.values()];kind='原表格';
+      // Preserve the positions of merged cells as blanks instead of shifting values left.
+      const occupied=[];
+      for(const [idx,cells] of [...table.values()].entries()){
+        const row=[];
+        let column=0;
+        for(const cell of cells){
+          while(occupied[column]>idx)column++;
+          if(column>=128){truncated=true;break}
+          const across=Math.min(128-column,Math.max(1,cell.colSpan||Number(cell.getAttribute('aria-colspan'))||1));
+          const down=cell.rowSpan===0?table.size:Math.max(1,cell.rowSpan||Number(cell.getAttribute('aria-rowspan'))||1);
+          const value=norm(cell.innerText);
+          for(let k=0;k<across;k++){
+            row[column]=k===0?value:'';
+            occupied[column]=idx+down;
+            column++;
+          }
+        }
+        rows.push(row);
+      }
+      const width=Math.max(...rows.map(row=>row.length));
+      rows=rows.map(row=>Array.from({length:width},(_,i)=>row[i]||''));
+      kind='原表格';
     }else{
       const records=[], used=new Set();
       for(const img of images){
@@ -122,8 +147,10 @@
           const semantic=el.matches('article,li,[role=listitem],[data-omnicopy-card]');
           if(!price && !semantic && !el.matches('[class*="card" i],[class*="product" i]'))continue;
           const name=norm(bits.find(v=>v.el.closest('[data-title]'))?.s || titleLink?.title ||
-            bits.find(p=>p.el.closest('h1,h2,h3,h4,h5,h6'))?.s || (titleLink && links.get(url)) ||
-            img.name || bits.find(p=>!pricePattern.test(p.s))?.s);
+            bits.find(p=>p.el.closest('h1,h2,h3,h4,h5,h6'))?.s ||
+            bits.find(p=>!pricePattern.test(p.s) && p.el.closest('a[href]'))?.s ||
+            img.name || (titleLink && links.get(url)?.replace(pricePattern,'')) ||
+            bits.find(p=>!pricePattern.test(p.s))?.s);
           if(!name || used.has(el))break;
           used.add(el);records.push([name,price,url,img.src]);break;
         }

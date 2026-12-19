@@ -15,6 +15,7 @@ namespace OmniCopy {
         public string[][] rows { get; set; }
         public string text { get; set; }
         public string[] images { get; set; }
+        public string[] names { get; set; }
     }
     internal enum Kind { Picture, Sheet, Text, Files }
     internal static class Routing {
@@ -63,8 +64,14 @@ namespace OmniCopy {
             var files=p.images.Length==0?new[]{png}:p.images.Select(s=>Decode(s,ref pixels)).ToArray();
             string folder=Path.Combine(cache,Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
+            string stamp=DateTime.Now.ToString("yyyyMMdd-HHmmss");
             for(int i=0;i<files.Length;i++){
-                string file=Path.Combine(folder,string.Format("OmniCopy-{0:D2}.png",i+1));
+                string label = p.names!=null && i<p.names.Length ? p.names[i] : null;
+                if(string.IsNullOrEmpty(label) || !System.Text.RegularExpressions.Regex.IsMatch(label,@"^\d{2}-[\p{L}\p{N} _-]{1,48}\.png\z"))
+                    label=string.Format("{0:D2}.png",i+1);
+                string file=Path.Combine(folder,"OmniCopy-"+stamp+"-"+label);
+                if(file.Length>=255 || Files.Contains(file))
+                    file=Path.Combine(folder,string.Format("OmniCopy-{0:D2}.png",i+1));
                 File.WriteAllBytes(file,files[i]);Files.Add(file);
             }
             using(var ms=new MemoryStream(png))

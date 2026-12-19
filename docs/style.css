@@ -129,3 +129,12 @@ footer span{margin-right:auto}
 .movie-title button:hover{background:var(--wash)}
 body:has(#movie[open]){overflow:hidden}
 @media(max-height:480px){#movie{width:min(95vw,calc((100dvh - 85px) * 1.6))}#movie p{display:none}}
+
+.desktop{display:grid;grid-template-columns:39% 53%;gap:8%;align-items:center;padding-block:84px 100px;border-top:1px solid var(--line)}
+.eyebrow{display:block;font-size:13px;font-weight:650;color:var(--cobalt);letter-spacing:.09em;margin-bottom:17px}
+.desktop .lede{margin-top:24px}
+.desktop figure{margin:0;text-align:center}
+.desktop img{background:white;padding:6px;border:1px solid #dde5f1;box-shadow:0 16px 40px #2449a613;border-radius:18px;display:block;width:100%;height:auto}
+.desktop figcaption{font-size:13px;line-height:1.65;margin-top:18px;color:var(--quiet)}
+.shortcut{font-size:15px;color:var(--quiet);line-height:2;margin-top:20px}
+@media(max-width:890px){.desktop{grid-template-columns:1fr;gap:34px;max-width:680px;padding-block:60px}.desktop .lede{font-size:16px;margin-top:18px}.desktop figcaption{font-size:12px}}

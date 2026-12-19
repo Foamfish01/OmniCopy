@@ -64,6 +64,15 @@ async function main(){
       shadow.querySelector('.meta button').click();
       return true;
     }
+    if(command==='rectText'){
+      const p=document.querySelector('#long'),range=document.createRange();
+      range.setStart(p.firstChild,5);range.setEnd(p.firstChild,13);
+      const owner=document.documentElement.lastElementChild;
+      owner.style.setProperty('display','none','important');
+      const partial=OmniEngine.collect(range.getBoundingClientRect());
+      owner.style.setProperty('display','block','important');
+      return partial.text;
+    }
     if(command==='uncheck'){shadow.querySelector('figure input').click();return true}
     if(command==='edit'){
       const cell=shadow.querySelector('tr:nth-child(3) td:first-child');
@@ -145,7 +154,16 @@ async function main(){
   assert.equal(native.tsv,"Item\tValue\r\n'=3+3\t42");
   const t=await call('inspect',await p.locator('#text').boundingBox());
   assert.equal(t.text,'Only text');
-  console.log('Native table, CSV formula escaping, text-only fallback OK');
+  await p.evaluate(()=>{
+    const el=document.createElement('section');
+    el.innerHTML='<table id="merged"><tr><th rowspan="2">City</th><th colspan="2">Year</th></tr><tr><th>2025</th><th>2026</th></tr><tr><td>Oak</td><td>10</td><td>12</td></tr></table><div id="long" style="font:16px monospace"></div>';
+    document.body.append(el);
+    el.querySelector('#long').textContent='Skip Selected tail '+ 'hello '.repeat(2200);
+  });
+  const merged=await call('inspect',await p.locator('#merged').boundingBox());
+  assert.deepEqual(merged.rows,[['City','Year',''],['','2025','2026'],['Oak','10','12']]);
+  assert.equal(await call('rectText'),'Selected');
+  console.log('Native and merged tables, CSV formula escaping, partial long text OK');
   if(process.env.GITHUB_ACTIONS==='true' && process.env.RUNNER_ENVIRONMENT==='github-hosted' && process.env.OMNICOPY_DISPOSABLE_CLIPBOARD==='yes'){
     await call('click','表格');
     await call('click','复制表格');

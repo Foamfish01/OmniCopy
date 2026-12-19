@@ -17,6 +17,7 @@ namespace OmniCopy {
         [DllImport("user32.dll")] static extern IntPtr GetClipboardOwner();
         [DllImport("user32.dll")] static extern bool EmptyClipboard();
         [DllImport("user32.dll")] internal static extern uint GetClipboardSequenceNumber();
+        [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern uint RegisterClipboardFormat(string name);
         [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint format,IntPtr handle);
         [DllImport("kernel32.dll")] static extern IntPtr GlobalAlloc(uint flags,UIntPtr bytes);
         [DllImport("kernel32.dll")] static extern IntPtr GlobalLock(IntPtr handle);
@@ -55,6 +56,12 @@ namespace OmniCopy {
                     if(expected.HasValue && (expected.Value!=GetClipboardSequenceNumber() || GetClipboardOwner()!=owner))return 0;
                     if(!EmptyClipboard() || SetClipboardData(format,mem)==IntPtr.Zero)throw new IOException("写入剪贴板失败。");
                     mem=IntPtr.Zero;
+                    // Rapid application switching should not fill Windows clipboard history.
+                    uint exclude=RegisterClipboardFormat("ExcludeClipboardContentFromMonitorProcessing");
+                    if(exclude!=0){
+                        var marker=GlobalAlloc(0x42,(UIntPtr)4);
+                        if(marker!=IntPtr.Zero && SetClipboardData(exclude,marker)==IntPtr.Zero)GlobalFree(marker);
+                    }
                 }finally{CloseClipboard();}
                 // Closing a text clipboard may add CF_LOCALE and advance the sequence.
                 uint seq=GetClipboardSequenceNumber();
@@ -85,6 +92,8 @@ namespace OmniCopy {
             tray.ContextMenuStrip=menu;
             tray.DoubleClick+=(s,e)=>ExitThread();
             timer.Tick+=Tick;
+            until=DateTime.UtcNow.AddMinutes(1);
+            timer.Start();
             ThreadPool.QueueUserWorkItem(Read);
         }
         internal static byte[] ReadFrame(Stream stream){
@@ -136,6 +145,7 @@ namespace OmniCopy {
         }
         void Activate(Selection next) {
             uint seq=Clip.Put(ui.Handle,next,Kind.Picture,null);
+            if(seq==0)throw new IOException("剪贴板已更新。");
             if(selection!=null)selection.Dispose();
             selection=next;sequence=seq;current=Kind.Picture;last=IntPtr.Zero;
             until=DateTime.UtcNow.AddMinutes(10);
@@ -143,7 +153,9 @@ namespace OmniCopy {
             timer.Start();
         }
         void Tick(object sender,EventArgs args){
-            if(DateTime.UtcNow>=until || sequence==0 || Clip.GetClipboardSequenceNumber()!=sequence){ExitThread();return;}
+            if(DateTime.UtcNow>=until){ExitThread();return;}
+            if(selection==null)return;
+            if(sequence==0 || Clip.GetClipboardSequenceNumber()!=sequence){ExitThread();return;}
             IntPtr w=GetForegroundWindow();
             if(w==IntPtr.Zero || w==last)return;
             try{

@@ -41,7 +41,7 @@
       <a class="cta" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Windows.zip"><svg><use href="#dl"/></svg>下载 Windows 版</a>
       <a class="link" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Extension.zip">仅下载扩展 <span>↗</span></a>
     </div>
-    <div class="support">支持 Chrome 和 Edge　·　本机处理　·　MIT 开源</div>
+    <div class="support">Chrome / Edge 扩展　·　Windows 助手　·　MIT 开源</div>
   </div>
   <div class="stage" id="demo" aria-label="海报商店交互示例">
     <div class="canvas">
@@ -73,9 +73,21 @@
   <video controls playsinline muted preload="none" width="1280" height="800" aria-label="扩展实录。框选三张海报，预览截图，更改表格列，分别查看图片、链接和文字。"><source src="art/demo.mp4" type="video/mp4"><source src="art/demo.webm" type="video/webm"><a href="art/demo.mp4">下载 MP4</a></video>
   <p>在网页中拖动鼠标，松开后可切换截图、表格、图片、链接和文字。<a href="art/demo.mp4" download>下载视频</a></p>
 </dialog>
+<section class="desktop wrap" id="desktop">
+  <div>
+    <span class="eyebrow">WINDOWS　/　桌面框选</span>
+    <h2>图片里的表格，<br>也能粘进 Excel。</h2>
+    <p class="lede">遇到不能选中文字的 PDF 或聊天截图，打开 Windows 版，点「开始框选」。它会在本机识别文字，遇到列对齐的简单表格，还能逐格校对再复制。</p>
+    <p class="shortcut">免安装可用。勾选快捷键后，保持助手窗口打开，按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>X</kbd> 就能框选桌面。</p>
+  </div>
+  <figure>
+    <img src="art/desktop.png" width="740" height="580" alt="Windows 桌面框选把海报数量、单价等九个单元格识别成可编辑表格" loading="lazy">
+    <figcaption>Windows 本机识别样例　·　结果受清晰度、语言和行列间距影响</figcaption>
+  </figure>
+</section>
 <section class="guide" id="install">
   <div class="wrap">
-    <h2>从第一次框选开始</h2>
+    <h2>开始框选网页</h2>
     <p class="lede">只用扩展就能复制和导出。Windows 版还支持智能粘贴和本机文字识别。</p>
     <div class="steps">
       <article><span>1</span><h3>准备扩展</h3><p>解压 Windows 版，打开 <code>OmniCopy.exe</code>，点击「安装助手」并复制扩展路径。也可直接解压并保留<a href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.1.0/OmniCopy-Extension.zip">独立扩展</a>。</p></article>
@@ -90,9 +102,10 @@
 <section class="faq wrap" id="questions">
   <h2>常见问题</h2>
   <div>
+    <details><summary>要分别安装哪几个程序？</summary><p>Windows 下载包已经包含扩展。点「开始框选」即可直接识别桌面内容。要提取网页链接和独立图片，需要在浏览器加载扩展。想按窗口切换粘贴格式，需要同时使用扩展与 Windows 助手。其他系统可单独下载扩展。</p></details>
     <details><summary>我的截图会上传吗？</summary><p>扩展在你主动框选时读取当前标签页，在本机裁切和提取，不向服务器上传选区。Windows 助手会将图片暂存到当前用户的本地目录。注意系统剪贴板历史和跨设备同步可能保留副本。<a href="privacy.html">查看隐私说明</a>。</p></details>
-    <details><summary>哪些页面可以用？</summary><p>适用于普通网页的可见区域。浏览器设置、扩展商店和内置 PDF 页面受浏览器限制。视频、画布和跨域嵌入页面通常只能截图。推荐在 HTTPS 网站使用。</p></details>
-    <details><summary>能把图片和表格变成可编辑的内容吗？</summary><p>在「表格」页点击单元格修改，勾选需要的列，复制到 Excel 或保存成 XLSX、CSV 文件。图片里的字可以在「截图」页选语言，点「识别文字」，再校对和复制。识别功能需要 Windows 助手以及系统中可用的 OCR 语言包，暂不还原图片中的表格结构。</p></details>
+    <details><summary>哪些页面可以用？</summary><p>适用于普通网页的可见区域。浏览器设置、扩展商店和内置 PDF 页面受浏览器限制。视频、画布和跨域嵌入页面通常只能截图。推荐在 HTTPS 网站使用。桌面框选适用于可正常截图的窗口，受保护的内容可能显示黑屏。</p></details>
+    <details><summary>能把图片和表格变成可编辑的内容吗？</summary><p>在「表格」页点击单元格修改，勾选需要的列，复制到 Excel 或保存成 XLSX、CSV 文件。图片里的字可以在「截图」页选语言，点「识别文字」，再校对和复制。识别功能需要 Windows 助手以及系统中可用的 OCR 语言包。对于简单、对齐的表格，若出现「识别表格」页即可编辑并导出。合并单元格和复杂版式可能错位，请核对。</p></details>
     <details><summary>表格会出错吗？图片是原图吗？</summary><p>网页中的表格会优先按单元格提取。图文卡片会根据标题、价格和周围链接推断，粘贴前请核对。图片取自页面已加载的版本，并另存为 PNG。跨域限制下会标明「屏幕裁图」，大图可能缩小。</p></details>
     <details><summary>智能粘贴会一直运行吗？</summary><p>只在启用智能粘贴的会话里切换格式。它根据前台应用切换剪贴板格式，Excel 和 WPS 表格使用制表符数据，资源管理器使用图片文件，记事本使用文字，其他应用默认使用截图。会话最多 10 分钟。无需保留多种格式时，直接用面板中的复制按钮。</p></details>
     <details><summary>为什么是 ZIP？怎样更新或卸载？</summary><p>测试版暂未上架扩展商店，Windows 程序尚未代码签名。请从本仓库的<a href="https://github.com/Foamfish01/OmniCopy/releases">发布页</a>获取并核对校验值。使用 Windows 版时先退出智能粘贴，打开新版本，点「更新 / 修复」。独立扩展可直接替换文件。两种方式都需在浏览器中重新加载扩展。卸载时在原解压目录运行程序，点「卸载助手」，再到浏览器移除扩展。</p></details>

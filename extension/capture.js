@@ -240,8 +240,9 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       if(busy)return;
       busy=true;say('正在连接 Windows 助手…');
       try{
-        const packet={shot,rows:sheet().map(r=>r.map(engine.safe)),text:(active==='ocr'||active==='grid'?ocrText:text)||ocrText||engine.md(links),images:chosen().map(i=>i.data)};
+        const packet={shot,rows:sheet().map(r=>r.map(engine.safe)),text:(active==='ocr'||active==='grid'?ocrText:text)||ocrText||engine.md(links),images:chosen().map(i=>i.data),names:chosen().map(i=>i.name)};
         if(JSON.stringify(packet).length>24000000)throw Error('选区数据过大，请缩小选区或单独导出。');
+        if(abort.signal.aborted)return;
         const res=await msg({action:'smart',packet});
         if(res.missing){say('未连接 Windows 助手。请在「使用指南」中查看安装方法，也可直接复制或保存。',true);return}
         if(!res.ok)throw Error(res.error||'无法启用智能粘贴。');
