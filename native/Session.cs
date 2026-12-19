@@ -14,6 +14,7 @@ namespace OmniCopy {
     internal static class Clip {
         [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr owner);
         [DllImport("user32.dll")] static extern bool CloseClipboard();
+        [DllImport("user32.dll")] static extern IntPtr GetClipboardOwner();
         [DllImport("user32.dll")] static extern bool EmptyClipboard();
         [DllImport("user32.dll")] internal static extern uint GetClipboardSequenceNumber();
         [DllImport("user32.dll")] static extern IntPtr SetClipboardData(uint format,IntPtr handle);
@@ -51,11 +52,13 @@ namespace OmniCopy {
                 try{Marshal.Copy(bytes,0,ptr,bytes.Length);}finally{GlobalUnlock(mem);}
                 if(!OpenClipboard(owner))throw new IOException("剪贴板正忙。");
                 try{
-                    if(expected.HasValue && expected.Value!=GetClipboardSequenceNumber())return 0;
+                    if(expected.HasValue && (expected.Value!=GetClipboardSequenceNumber() || GetClipboardOwner()!=owner))return 0;
                     if(!EmptyClipboard() || SetClipboardData(format,mem)==IntPtr.Zero)throw new IOException("写入剪贴板失败。");
                     mem=IntPtr.Zero;
-                    return GetClipboardSequenceNumber();
                 }finally{CloseClipboard();}
+                // Closing a text clipboard may add CF_LOCALE and advance the sequence.
+                uint seq=GetClipboardSequenceNumber();
+                return GetClipboardOwner()==owner?seq:0;
             }finally{if(mem!=IntPtr.Zero)GlobalFree(mem);}
         }
     }
@@ -63,6 +66,7 @@ namespace OmniCopy {
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window,out int pid);
         [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,StringBuilder buffer,int count);
+        readonly int ownPid=Process.GetCurrentProcess().Id;
         readonly Stream input,output;
         readonly Control ui=new Control();
         readonly NotifyIcon tray=new NotifyIcon();
@@ -133,7 +137,7 @@ namespace OmniCopy {
                 var cls=new StringBuilder(256);GetClassName(w,cls,cls.Capacity);
                 string process;
                 using(var p=Process.GetProcessById(pid))process=p.ProcessName;
-                if(pid==Process.GetCurrentProcess().Id || cls.ToString()=="Shell_TrayWnd")return;
+                if(pid==ownPid || cls.ToString()=="Shell_TrayWnd")return;
                 Kind next=Routing.Choose(process,cls.ToString());
                 if(next!=current){
                     uint seq=Clip.Put(ui.Handle,selection,next,sequence);

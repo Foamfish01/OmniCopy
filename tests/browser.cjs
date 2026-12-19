@@ -1,0 +1,117 @@
+// Usage: npm install and npm run test:browser. Temporary profile only, no real clipboard writes.
+const {chromium}=require('playwright-core');
+const {resolve,join}=require('node:path');
+const os=require('node:os');
+const fs=require('node:fs');
+const http=require('node:http');
+const assert=require('node:assert/strict');
+const root=resolve(__dirname,'..');
+const image=fs.readFileSync(join(root,'extension','icons','128.png'));
+const fixture=(port)=>'<!doctype html><meta charset="utf-8"><style>*{box-sizing:border-box}body{font:18px Arial;padding:30px;margin:0}article{display:inline-block;width:165px;padding:12px}img{display:block}table{border-collapse:collapse}td,th{padding:15px;border:1px solid #555}</style>'+
+ [1,2,3].map(n=>'<article><a href="/item/'+n+'"><img width="128" height="128" alt="海报 '+n+'" src="'+(n===3?'http://localhost:'+port:'')+'/pic/'+n+'.png"><h3>海报 '+n+'</h3></a><p>¥'+n+'9</p></article>').join('')+
+ '<table><tr><th>Item</th><th>Value</th></tr><tr><td>=3+3</td><td>42</td></tr></table><div style="display:none">private</div><p id="text">Only text</p>';
+async function main(){
+ const tmp=fs.mkdtempSync(join(os.tmpdir(),'omnicopy-'));
+ const ext=join(tmp,'extension');
+ fs.cpSync(join(root,'extension'),ext,{recursive:true});
+ // A DevTools synthetic keypress cannot grant activeTab. Grant capture only in this throwaway copy.
+ const manifest=JSON.parse(fs.readFileSync(join(ext,'manifest.json')));
+ assert.equal(manifest.host_permissions,undefined);
+ assert.deepEqual(manifest.permissions.sort(),['activeTab','clipboardWrite','nativeMessaging','scripting']);
+ manifest.host_permissions=['<all_urls>'];
+ fs.writeFileSync(join(ext,'manifest.json'),JSON.stringify(manifest));
+ const server=http.createServer((req,res)=>{
+   if(req.url.startsWith('/pic/')){res.writeHead(200,{'Content-Type':'image/png'});return res.end(image)}
+   res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});res.end(fixture(server.address().port));
+ });
+ await new Promise(done=>server.listen(0,'127.0.0.1',done));
+ const ctx=await chromium.launchPersistentContext(join(tmp,'profile'),{
+   headless:true,executablePath:process.env.OMNI_CHROMIUM || chromium.executablePath(),
+   args:['--headless=new','--disable-extensions-except='+ext,'--load-extension='+ext,'--disable-background-networking'],
+   viewport:{width:1200,height:820},deviceScaleFactor:1.25,acceptDownloads:true
+ });
+ try{
+  const worker=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker');
+  assert.match(worker.url(),/hhjeheiehpnodliafmmfbofncibgbmgc/);
+  const p=ctx.pages()[0];
+  p.setDefaultTimeout(7000);
+  p.on('pageerror',e=>console.error('Page error',e));
+  await p.goto('http://127.0.0.1:'+server.address().port);
+  const call=(command,arg)=>worker.evaluate(async([cmd,param])=>{
+   const tab=(await chrome.tabs.query({active:true}))[0];
+   if(cmd==='start'){
+    return await chrome.scripting.executeScript({target:{tabId:tab.id},files:['engine.js','zip.js','capture.js']});
+   }
+   const r=await chrome.scripting.executeScript({target:{tabId:tab.id},args:[cmd,param??null],func:(command,arg)=>{
+    const shadow=chrome.dom.openOrClosedShadowRoot(document.documentElement.lastElementChild);
+    if(command==='read')return shadow?.querySelector(arg)?.innerText || '';
+    if(command==='click'){const b=[...shadow.querySelectorAll('button')].find(x=>x.textContent.startsWith(arg));if(!b)throw Error('Missing button: '+arg);b.click();return true}
+    if(command==='inspect'){
+      const owner=document.documentElement.lastElementChild;
+      owner.style.setProperty('display','none','important');
+      const clip=OmniEngine.collect(arg);
+      owner.style.setProperty('display','block','important');
+      return {rows:clip.rows,links:clip.links,images:clip.images.length,text:clip.text,tsv:OmniEngine.tsv(clip.rows),csv:OmniEngine.csv(clip.rows),md:OmniEngine.md(clip.links)};
+    }
+    if(command==='shot'){const i=shadow.querySelector('.shot');return [i.naturalWidth,i.naturalHeight]}
+    if(command==='state')return !!shadow?.querySelector('.mask');
+   }});
+   return r[0].result;
+  },[command,arg]);
+  await call('start');
+  assert.equal(await call('state'),true);
+  const box={x:28,y:28,width:330,height:272};
+  const drag=async b=>{await p.mouse.move(b.x,b.y);await p.mouse.down();await p.mouse.move(b.x+b.width,b.y+b.height,{steps:8});await p.mouse.up()};
+  await drag(box);
+  const waitFor=async selector=>{
+    for(let i=0;i<40;i++){if(await call('read',selector))return;await p.waitForTimeout(75)}
+    throw Error('Missing '+selector+' / '+await call('read','.panel'));
+  };
+  await waitFor('.tabs');
+  console.log('Preview',await call('read','.tabs'));
+  await p.waitForTimeout(150);
+  const size=await call('shot');
+  const factor=size[0]/box.width;
+  assert.ok((Math.abs(factor-1.25)<0.01 || factor===1) && Math.abs(size[1]-box.height*factor)<=1,JSON.stringify(size));
+  await call('click','表格');
+  const table=await call('read','table');
+  assert.ok(table.includes('海报 1')&&table.includes('海报 2')&&!table.includes('海报 3'),table);
+  assert.ok(table.includes('¥19')&&table.includes('¥29'));
+  const download=async button=>{
+    const next=p.waitForEvent('download');await call('click',button);
+    const d=await next;return fs.readFileSync(await d.path());
+  };
+  const csv=(await download('保存 CSV')).toString();
+  assert.ok(csv.includes('海报 1')&&csv.includes('/item/2')&&!csv.includes('/item/3'));
+  await call('click','图片');
+  const zip=await download('保存 ZIP');
+  assert.equal(zip.readUInt32LE(0),0x04034b50);
+  assert.equal(zip.readUInt16LE(zip.length-12),2);
+  if(process.env.OMNI_TEST_OUT)fs.writeFileSync(join(process.env.OMNI_TEST_OUT,'images.zip'),zip);
+  await call('click','链接');
+  assert.ok((await call('read','pre')).includes('/item/1'));
+  await call('click','文字');
+  assert.ok(!(await call('read','pre')).includes('private'));
+  console.log('Screenshot crop, card bounds, CSV, ZIP, links, visible text OK');
+  const rect=await p.locator('table').boundingBox();
+  const native=await call('inspect',rect);
+  assert.deepEqual(native.rows,[['Item','Value'],['=3+3','42']]);
+  assert.equal(native.tsv,"Item\tValue\r\n'=3+3\t42");
+  const t=await call('inspect',await p.locator('#text').boundingBox());
+  assert.equal(t.text,'Only text');
+  console.log('Native table, CSV formula escaping, text-only fallback OK');
+  await call('click','重选');
+  await p.waitForTimeout(600);
+  assert.equal(await call('state'),true);
+  await drag({x:361,y:30,width:167,height:270});await waitFor('.tabs');
+  await call('click','图片');
+  assert.match(await call('read','.gallery'),/屏幕裁图/);
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('html > div').count(),0);
+  console.log('Reselect, cross-origin fallback, Esc teardown OK');
+ } finally {
+   await ctx.close();server.close();
+   if(tmp.startsWith(join(os.tmpdir(),'omnicopy-')))fs.rmSync(tmp,{recursive:true,force:true,maxRetries:3});
+ }
+}
+main().catch(e=>{console.error(e);process.exitCode=1});

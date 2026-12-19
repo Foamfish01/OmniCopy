@@ -78,6 +78,7 @@ internal class NativeTests {
             uint seq=Clip.Put(ui.Handle,s,Kind.Sheet,null);
             Assert(seq!=0 && Clipboard.GetText()==s.Sheet,"Isolated clipboard: Unicode table");
             seq=Clip.Put(ui.Handle,s,Kind.Files,seq);
+            Console.WriteLine("File sequence={0} now={1}, paths={2}",seq,Clip.GetClipboardSequenceNumber(),Clipboard.GetFileDropList().Count);
             Assert(seq!=0 && Clipboard.GetFileDropList().Count==2,"Isolated clipboard: file list");
             seq=Clip.Put(ui.Handle,s,Kind.Picture,seq);
             using(var picture=Clipboard.GetImage()){Assert(seq!=0 && picture!=null && picture.Height==6,"Isolated clipboard: real bitmap");}
