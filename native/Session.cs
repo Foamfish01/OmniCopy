@@ -96,8 +96,8 @@ namespace OmniCopy {
                 return bytes;
             }
         }
-        void Reply(int id,bool ok,string error,string text=null){
-            var bytes=Encoding.UTF8.GetBytes(Program.Json().Serialize(new{id=id,ok=ok,error=error,text=text}));
+        void Reply(int id,bool ok,string error,Reading reading=null){
+            var bytes=Encoding.UTF8.GetBytes(Program.Json().Serialize(new{id=id,ok=ok,error=error,text=reading==null?null:reading.Text,rows=reading==null?null:reading.Rows}));
             using(var writer=new BinaryWriter(output,Encoding.UTF8,true)){
                 writer.Write(bytes.Length);writer.Write(bytes);writer.Flush();
             }
@@ -115,7 +115,7 @@ namespace OmniCopy {
                         try{
                             long size=0;
                             var png=Selection.Decode(packet.shot,ref size);
-                            var result=Recognition.Read(png,packet.ocr);
+                            var result=Recognition.Analyze(png,packet.ocr);
                             Reply(packet.id,true,"",result);
                         }catch(NotSupportedException ex){Reply(packet.id,false,ex.Message);}
                         catch(Exception){Reply(packet.id,false,"本机文字识别不可用，请检查 Windows 语言组件或缩小范围。");}

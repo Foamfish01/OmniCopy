@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Windows.Media.Ocr;
 using Windows.Foundation;
 using Windows.Graphics.Imaging;
@@ -17,9 +16,33 @@ namespace OmniCopy {
             }
         }
         // Invoke only on a worker thread. No screen access and no external service.
-        internal static string Read(byte[] png,string preferred){
+        internal static string Read(byte[] png,string preferred){ return Analyze(png,preferred).Text; }
+        internal static Reading Analyze(byte[] png,string preferred){
+            var primary=Once(png,preferred);
+            // Sparse receipts and catalogues can lose entire cells at the original size.
+            // Limit the extra pass to small images, and keep the original when ambiguous.
+            if(primary.Rows!=null || primary.Text.Length>260 || png.Length>4000000)return primary;
+            using(var input=new MemoryStream(png))
+            using(var source=System.Drawing.Image.FromStream(input)){
+                if((long)source.Width*source.Height>1400000 ||
+                   2*Math.Max(source.Width,source.Height)>OcrEngine.MaxImageDimension)return primary;
+                using(var larger=new System.Drawing.Bitmap(source,source.Width*2,source.Height*2))
+                using(var bytes=new MemoryStream()){
+                    larger.Save(bytes,System.Drawing.Imaging.ImageFormat.Png);
+                    var alternate=Once(bytes.ToArray(),preferred);
+                    int prior=primary.Text.Count(c=>!char.IsWhiteSpace(c));
+                    int count=alternate.Text.Count(c=>!char.IsWhiteSpace(c));
+                    if(prior==0 || (alternate.Rows!=null && count>=prior) || count>prior*1.35+2)
+                        return alternate;
+                }
+            }
+            return primary;
+        }
+        static Reading Once(byte[] png,string preferred){
             var language=OcrEngine.AvailableRecognizerLanguages.FirstOrDefault(x=>
                 !string.IsNullOrEmpty(preferred) && x.LanguageTag.StartsWith(preferred,StringComparison.OrdinalIgnoreCase));
+            if(!string.IsNullOrEmpty(preferred) && language==null)
+                throw new NotSupportedException("缺少所选的 Windows OCR 语言包，请更换语言或先安装对应组件。");
             var engine=language!=null?OcrEngine.TryCreateFromLanguage(language):OcrEngine.TryCreateFromUserProfileLanguages();
             if(engine==null){
                 var first=OcrEngine.AvailableRecognizerLanguages.FirstOrDefault();
@@ -38,9 +61,13 @@ namespace OmniCopy {
                     throw new NotSupportedException("截图尺寸超出可识别范围，请缩小选区。");
                 using(var bitmap=Wait(decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied))){
                     var result=Wait(engine.RecognizeAsync(bitmap));
-                    var lines=result.Lines.Select(line=>Regex.Replace(line.Text,@"(?<=[\u3400-\u9fff]) +(?=[\u3400-\u9fff，。！？；、])",""));
+                    var lines=result.Lines.Select(line=>OcrLayout.Join(line.Text));
                     var text=string.Join("\n",lines);
-                    return text.Substring(0,Math.Min(text.Length,90000));
+                    var words=result.Lines.SelectMany(line=>line.Words).Select(word=>{
+                        var r=word.BoundingRect;
+                        return new OcrLayout.Word(word.Text,r.X,r.Y,r.Width,r.Height);
+                    });
+                    return new Reading(text.Substring(0,Math.Min(text.Length,90000)),OcrLayout.Detect(words));
                 }
             }
         }

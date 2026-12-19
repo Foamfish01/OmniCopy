@@ -196,7 +196,8 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
   }
   function panel(data,quick){
     phase='show';host.style.setProperty('pointer-events','auto','important');
-    const {rows,links,images,shot,kind}=data;
+    const {links,images,shot,kind}=data;
+    let rows=data.rows,gridRows=null,gridCols=null;
     let text=data.text,active='shot',ocrText='',language='',recognizing=false;
     const bg=add(root,'div','backdrop'),p=add(bg,'section','panel');
     p.role='dialog';p.ariaLabel='OmniCopy 框选结果';p.setAttribute('aria-modal','true');
@@ -214,7 +215,9 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
     if(images.some(i=>i.mode!=='网页图'))add(p,'div','note','部分图片受跨域或尺寸限制，实际来源见图片页。');
     const options=[['shot','截图'],['rows','表格',rows.length],['images','图片',images.length],
       ['links','链接',links.length],['text','文字',text?null:0]].filter(o=>o[2]!==0);
-    const cols=Array(Math.max(0,...rows.map(r=>r.length))).fill(true);
+    const allColumns=list=>Array(Math.max(0,...list.map(r=>r.length))).fill(true);
+    const webCols=allColumns(rows);
+    let cols=webCols;
     const selected=images.map(()=>true);
     const chosen=()=>images.filter((_,i)=>selected[i]);
     const sheet=()=>rows.map(r=>cols.flatMap((show,i)=>show?[r[i]||'']:[]));
@@ -237,7 +240,7 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       if(busy)return;
       busy=true;say('正在连接 Windows 助手…');
       try{
-        const packet={shot,rows:sheet().map(r=>r.map(engine.safe)),text:(active==='ocr'?ocrText:text)||ocrText||engine.md(links),images:chosen().map(i=>i.data)};
+        const packet={shot,rows:sheet().map(r=>r.map(engine.safe)),text:(active==='ocr'||active==='grid'?ocrText:text)||ocrText||engine.md(links),images:chosen().map(i=>i.data)};
         if(JSON.stringify(packet).length>24000000)throw Error('选区数据过大，请缩小选区或单独导出。');
         const res=await msg({action:'smart',packet});
         if(res.missing){say('未连接 Windows 助手。请在「使用指南」中查看安装方法，也可直接复制或保存。',true);return}
@@ -260,7 +263,7 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
     const describe=()=>{
       const message={shot:data.size+'　·　点击截图切换实际大小',rows:rows.length+' 行 × '+cols.filter(Boolean).length+' 列　·　点单元格编辑，勾选需要的列',
         images:'已选 '+chosen().length+' / '+images.length+' 张　·　点图复制，勾选后打包',
-        links:links.length+' 个链接　·　点击网址在新标签页打开',text:text.length+' 个字符　·　可直接修改',ocr:'由 Windows 本机识别，请核对文字'};
+        links:links.length+' 个链接　·　点击网址在新标签页打开',text:text.length+' 个字符　·　可直接修改',ocr:'由 Windows 本机识别，请核对文字',grid:'根据文字位置推测的表格　·　请核对、编辑后使用'};
       meta.replaceChildren();add(meta,'span','',message[active]);add(meta,'span','spacer');
       if(active==='shot'||active==='ocr'){
         const languages=add(meta,'select');languages.ariaLabel='识别语言';
@@ -281,18 +284,31 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
               const button=btn(tabs,'OCR',()=>select('ocr'));
               button.dataset.name='ocr';
             }
-            select('ocr');
+            tabs.querySelector('[data-name=grid]')?.remove();
+            gridRows=response.rows?.length?response.rows:null;
+            if(gridRows){
+              gridCols=allColumns(gridRows);
+              const grid=btn(tabs,'识别表格',()=>select('grid'));
+              grid.dataset.name='grid';
+              grid.prepend(symbol('rows'));
+            }
+            select(gridRows?'grid':'ocr');
           }catch(e){say(e.message,true)}
           finally{recognizing=false;describe()}
         },'ghost');read.disabled=recognizing;
       }
-      if(active==='rows' && cols.includes(false))btn(meta,'全选列',()=>{cols.fill(true);select('rows')},'ghost');
+      if((active==='rows'||active==='grid') && cols.includes(false))btn(meta,'全选列',()=>{cols.fill(true);select(active)},'ghost');
       if(active==='images' && selected.includes(false))btn(meta,'全选图片',()=>{selected.fill(true);select('images')},'ghost');
     };
     function select(name){
-      active=name;preview.replaceChildren();bottom.replaceChildren();preview.scrollTop=preview.scrollLeft=0;
+      active=name;
+      const scanned=gridRows&&(name==='grid'||name==='ocr');
+      rows=scanned?gridRows:data.rows;
+      cols=scanned?gridCols:webCols;
+      if(name==='grid')name='rows';
+      preview.replaceChildren();bottom.replaceChildren();preview.scrollTop=preview.scrollLeft=0;
       preview.dataset.mode=name;preview.classList.remove('zoom');describe();
-      for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.name===name));
+      for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.name===active));
       if(name==='shot'){
         const img=add(preview,'img','shot');img.src=shot;img.alt='选区截图';
         img.onclick=()=>preview.classList.toggle('zoom');
@@ -348,7 +364,7 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
         }catch(e){say(e.message,true)}
       }).prepend(symbol('save'));
       if(name==='rows')btn(bottom,'保存 XLSX',async()=>{
-        try{download(await omniWorkbook(sheet(),kind!=='文字'),'OmniCopy-'+Date.now()+'.xlsx');say('已导出 Excel 工作簿。')}
+        try{download(await omniWorkbook(sheet(),active!=='grid'&&kind!=='文字'),'OmniCopy-'+Date.now()+'.xlsx');say('已导出 Excel 工作簿。')}
         catch(e){say('导出失败，请尝试 CSV。',true)}
       }).prepend(symbol('save'));
       add(bottom,'span','spacer');
@@ -362,13 +378,14 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       const b=btn(tabs,label+(count?' '+count:''),()=>select(id));b.dataset.name=id;b.prepend(symbol(id));
     }
     select(active);
+    p.tabIndex=-1;p.focus({preventScroll:true});
     if(quick)activate(true);
-    else {p.tabIndex=-1;p.focus({preventScroll:true})}
     listen(bg,'click',e=>{if(e.target===bg)close()});
     listen(p,'keydown',e=>{
+      e.stopPropagation();
       if(e.key==='Tab'){
         const controls=[...p.querySelectorAll('button:enabled,input,a,select,textarea,[contenteditable]')],i=controls.indexOf(root.activeElement);
-        if(e.shiftKey && i===0){e.preventDefault();controls.at(-1).focus()}
+        if(e.shiftKey && i<=0){e.preventDefault();controls.at(-1).focus()}
         if(!e.shiftKey && i===controls.length-1){e.preventDefault();controls[0].focus()}
       }
     });

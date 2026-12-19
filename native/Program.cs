@@ -73,7 +73,7 @@ namespace OmniCopy {
             }
         }
     }
-    internal class Setup : Form {
+    internal partial class Setup : Form {
         static readonly string config=Path.Combine(Program.Home,Program.Host+".json");
         readonly Label status;
         readonly string source=Application.ExecutablePath;
@@ -93,7 +93,7 @@ namespace OmniCopy {
             FormBorderStyle=FormBorderStyle.FixedSingle;
             MaximizeBox=false;
             StartPosition=FormStartPosition.CenterScreen;
-            ClientSize=new Size(660,514);
+            ClientSize=new Size(660,598);
             DoubleBuffered=true;
             var logo=new Icon(Icon,new Size(48,48));
             Controls.Add(new PictureBox{Image=logo.ToBitmap(),Location=new Point(32,26),Size=new Size(44,44),SizeMode=PictureBoxSizeMode.Zoom});
@@ -117,11 +117,12 @@ namespace OmniCopy {
             Caption(card,"试试智能粘贴",64,202,280,30,12,true,ink);
             Caption(card,"按 Alt + Shift + X 框选网页，点击智能粘贴。\n切换到目标窗口，稍候按 Ctrl + V。",64,234,360,56,9.5f,false,muted);
             ActionButton(card,"打开练习页",432,217,150,()=>Open("https://foamfish01.github.io/OmniCopy/#demo"),false);
-            status=Caption(this,"",29,408,598,43,9.5f,false,muted);
-            ActionButton(this,"复制 Edge 地址",28,457,147,()=>CopyValue("edge://extensions/","已复制扩展管理页地址。请粘贴到 Edge 地址栏中打开。"),false);
-            ActionButton(this,"复制 Chrome 地址",185,457,158,()=>CopyValue("chrome://extensions/","已复制扩展管理页地址。请粘贴到 Chrome 地址栏中打开。"),false);
-            folder=ActionButton(this,"打开扩展目录",354,457,137,OpenExtension,false);
-            remove=ActionButton(this,"卸载助手",502,457,130,Remove,false);
+            AddDesktopTools();
+            status=Caption(this,"",29,490,598,43,9.5f,false,muted);
+            ActionButton(this,"复制 Edge 地址",28,539,147,()=>CopyValue("edge://extensions/","已复制扩展管理页地址。请粘贴到 Edge 地址栏中打开。"),false);
+            ActionButton(this,"复制 Chrome 地址",185,539,158,()=>CopyValue("chrome://extensions/","已复制扩展管理页地址。请粘贴到 Chrome 地址栏中打开。"),false);
+            folder=ActionButton(this,"打开扩展目录",354,539,137,OpenExtension,false);
+            remove=ActionButton(this,"卸载助手",502,539,130,Remove,false);
             RefreshState();
             status.Text=File.Exists(config)?"更新前请先在托盘结束智能粘贴，更新后请在浏览器重新加载扩展。":"将安装到 %LocalAppData%\\OmniCopy，并为 Chrome、Edge 注册本机通信组件。";
         }

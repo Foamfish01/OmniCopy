@@ -13,6 +13,7 @@ foreach($part in @('Foundation','Media','Globalization','Storage','Graphics')){
     $common+="/r:$reference"
 }
 $common+='/r:System.Runtime.dll'
+$common+='/r:System.Runtime.WindowsRuntime.dll'
 $common+='/r:System.Runtime.InteropServices.WindowsRuntime.dll'
 $addon=Join-Path $root 'extension'
 $resources=@('manifest.json','help.html','help.js','capture.js','worker.js','engine.js','zip.js','icons/16.png','icons/32.png','icons/48.png','icons/128.png')

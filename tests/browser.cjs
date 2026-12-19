@@ -53,6 +53,17 @@ async function main(){
       owner.style.setProperty('display','block','important');
       return {rows:clip.rows,links:clip.links,images:clip.images.length,text:clip.text,tsv:OmniEngine.tsv(clip.rows),csv:OmniEngine.csv(clip.rows),md:OmniEngine.md(clip.links)};
     }
+    if(command==='mockGrid'){
+      // Test only the UI contract here. The real Windows recognizer has its own native tests.
+      const send=chrome.runtime.sendMessage;
+      chrome.runtime.sendMessage=msg=>{
+        if(msg.action!=='ocr')return send.call(chrome.runtime,msg);
+        chrome.runtime.sendMessage=send;
+        return Promise.resolve({ok:true,text:'Tea 9',rows:[['Item','Cost'],['Tea','9']]});
+      };
+      shadow.querySelector('.meta button').click();
+      return true;
+    }
     if(command==='uncheck'){shadow.querySelector('figure input').click();return true}
     if(command==='edit'){
       const cell=shadow.querySelector('tr:nth-child(3) td:first-child');
@@ -119,6 +130,15 @@ async function main(){
   await call('click','文字');
   assert.ok(!(await call('read','textarea')).includes('private'));
   console.log('Screenshot crop, card bounds, CSV, ZIP, links, visible text OK');
+  await call('click','截图');
+  await call('mockGrid');await waitFor('table');
+  assert.match(await call('read','table'),/Tea/);
+  assert.ok((await download('保存 XLSX')).includes('Cost'));
+  await call('click','OCR');
+  assert.equal(await call('read','textarea'),'Tea 9');
+  await call('click','表格');
+  assert.match(await call('read','table'),/Revised/);
+  console.log('OCR response fixture: grid export and web table separation OK');
   const rect=await p.locator('table').boundingBox();
   const native=await call('inspect',rect);
   assert.deepEqual(native.rows,[['Item','Value'],['=3+3','42']]);

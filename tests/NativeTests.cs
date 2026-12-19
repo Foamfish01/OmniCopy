@@ -29,6 +29,31 @@ internal class NativeTests {
         }
         return true;
     }
+    static void CheckLayout(){
+        var area=DesktopPicker.RegionFor(new Point(180,95),new Point(-30,45),new Rectangle(0,0,120,100));
+        Assert(area==new Rectangle(0,45,120,50),"Reverse drag and clipping");
+        var grid=OcrLayout.Detect(new[]{
+            new OcrLayout.Word("Item",0,0,43,14),new OcrLayout.Word("Qty",180,0,30,14),new OcrLayout.Word("Price",310,0,48,14),
+            new OcrLayout.Word("Cake",1,36,40,14),new OcrLayout.Word("3",180,37,8,14),new OcrLayout.Word("$20",311,36,32,14),
+            new OcrLayout.Word("Black",0,70,45,13),new OcrLayout.Word("tea",50,70,25,13),new OcrLayout.Word("$5",310,70,23,14)
+        });
+        Assert(grid!=null && grid.Length==3 && grid[2][0]=="Black tea" && grid[2][1]=="" && grid[2][2]=="$5","OCR grid with empty cell");
+        var prose=OcrLayout.Detect(new[]{
+            new OcrLayout.Word("Some",0,0,44,14),new OcrLayout.Word("words",50,0,52,14),
+            new OcrLayout.Word("A",0,30,10,14),new OcrLayout.Word("line",14,30,32,14)
+        });
+        Assert(prose==null,"No grid for prose");
+    }
+    static void RenderUI(Form form,string name){
+        using(var surface=new Panel{Size=form.ClientSize,BackColor=form.BackColor,Font=form.Font}){
+            surface.Controls.AddRange(form.Controls.Cast<Control>().ToArray());
+            surface.CreateControl();
+            using(var bitmap=new Bitmap(surface.Width,surface.Height)){
+                surface.DrawToBitmap(bitmap,new Rectangle(0,0,surface.Width,surface.Height));
+                bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name),ImageFormat.Png);
+            }
+        }
+    }
     [STAThread]
     static int Main(){
         bool hosted=Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
@@ -39,16 +64,9 @@ internal class NativeTests {
         try{
             if(Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER")=="yes"){
                 Application.EnableVisualStyles();
-                using(var form=new Setup())
-                using(var surface=new Panel{Size=form.ClientSize,BackColor=form.BackColor,Font=form.Font}){
-                    surface.Controls.AddRange(form.Controls.Cast<Control>().ToArray());
-                    surface.CreateControl();
-                    using(var bitmap=new Bitmap(surface.Width,surface.Height)){
-                        surface.DrawToBitmap(bitmap,new Rectangle(0,0,surface.Width,surface.Height));
-                        bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"setup.png"),ImageFormat.Png);
-                    }
-                }
+                using(var form=new Setup()) RenderUI(form,"setup.png");
             }
+            CheckLayout();
             if(hosted){
                 string executable=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"OmniCopy.exe");
                 Setup.InstallFrom(executable);
@@ -76,6 +94,27 @@ internal class NativeTests {
                     Console.WriteLine("Recognized: "+task.Result);
                     Assert(task.Result.Contains("2026"),"OCR digits");
                     Assert(task.Result.Contains("文字识别"),"OCR Chinese");
+                    using(var label=new Font("Microsoft YaHei UI",19)){
+                        pen.Clear(Color.White);
+                        for(int i=0;i<3;i++){
+                            pen.DrawString(new[]{"项目","海报","画册"}[i],label,Brushes.Black,38,6+i*44);
+                            pen.DrawString(new[]{"数量","25","50"}[i],label,Brushes.Black,324,6+i*44);
+                            pen.DrawString(new[]{"单价","12","39"}[i],label,Brushes.Black,636,6+i*44);
+                        }
+                    }
+                    using(var img=new MemoryStream()){
+                        sampleImage.Save(img,ImageFormat.Png);
+                        var reading=System.Threading.Tasks.Task.Run(()=>Recognition.Analyze(img.ToArray(),"zh")).Result;
+                        Console.WriteLine(reading.Text);
+                        Console.WriteLine(reading.Rows==null?"No grid":string.Join(" / ",reading.Rows.Select(row=>string.Join(",",row))));
+                        Assert(reading.Rows!=null&&reading.Rows.Length==3&&reading.Rows[1][1]=="25"&&reading.Rows[2][2]=="39","Real local OCR 3x3 alignment");
+                        if(Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER")=="yes"){
+                            using(var form=new DesktopResult(sampleImage)){
+                                form.Apply(reading);
+                                RenderUI(form,"desktop.png");
+                            }
+                        }
+                    }
                 }
             }
             string unpack=Path.Combine(cache,"test extension");
