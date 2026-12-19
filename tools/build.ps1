@@ -7,6 +7,14 @@ $dist=Join-Path $root 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 $source=Get-ChildItem -LiteralPath (Join-Path $root native) -Filter '*.cs' | Select-Object -ExpandProperty FullName
 $common=@('/nologo','/codepage:65001','/optimize+','/platform:anycpu','/warn:4','/warnaserror+','/r:System.Web.Extensions.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:System.Core.dll','/r:System.dll')
+$wpf=Join-Path (Split-Path -Parent $compiler) 'WPF'
+foreach($reference in @('PresentationCore','PresentationFramework','WindowsBase')){
+    $common+="/r:$wpf\$reference.dll"
+}
+$common+='/r:System.Xaml.dll'
+$common+='/r:System.Data.dll'
+$common+="/win32manifest:$root\native\app.manifest"
+$common+="/resource:$root\native\Shell.xaml,OmniCopy.Shell"
 $metadata=Join-Path $env:WINDIR 'System32\WinMetadata'
 foreach($part in @('Foundation','Media','Globalization','Storage','Graphics')){
     $reference=Join-Path $metadata "Windows.$part.winmd"

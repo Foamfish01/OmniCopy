@@ -154,7 +154,7 @@ async function main() {
               }
               if (command === 'shot') {
                 const i = shadow.querySelector('.shot');
-                return [i.naturalWidth, i.naturalHeight];
+                return [i.width, i.height];
               }
               if (command === 'state') return !!shadow?.querySelector('.mask');
             },
@@ -288,6 +288,7 @@ async function main() {
     await drag({ x: 361, y: 30, width: 167, height: 270 });
     await waitFor('.tabs');
     await call('click', '图片');
+    await waitFor('.gallery figcaption');
     assert.match(await call('read', '.gallery'), /屏幕裁图/);
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('html > div').count(), 0);

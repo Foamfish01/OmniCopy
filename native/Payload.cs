@@ -64,8 +64,8 @@ namespace OmniCopy {
             return s;
         }
     }
-    internal sealed class Selection : IDisposable {
-        internal readonly Bitmap Shot;
+    internal sealed class Selection {
+        internal readonly byte[] Dib;
         internal readonly string Plain, Sheet;
         internal readonly StringCollection Files = new StringCollection();
         internal static byte[] Decode(string url, ref long pixels) {
@@ -89,6 +89,7 @@ namespace OmniCopy {
             Plain = string.IsNullOrWhiteSpace(p.text) ? Sheet : p.text.Replace("\0", "");
             long pixels = 0;
             var png = Decode(p.shot, ref pixels);
+            Dib = ToDib(png);
             var files =
                 p.images.Length == 0 ? new[] { png } : p.images.Select(s => Decode(s, ref pixels)).ToArray();
             string folder = Path.Combine(cache, Guid.NewGuid().ToString("N"));
@@ -105,16 +106,31 @@ namespace OmniCopy {
                 File.WriteAllBytes(file, files[i]);
                 Files.Add(file);
             }
-            using (var ms = new MemoryStream(png)) using (var image = Image.FromStream(ms, true, true)) {
-                Shot = new Bitmap(image.Width, image.Height, PixelFormat.Format24bppRgb);
-                using (var g = Graphics.FromImage(Shot)) {
-                    g.Clear(Color.White);
-                    g.DrawImageUnscaled(image, 0, 0);
-                }
-            }
         }
-        public void Dispose() {
-            Shot.Dispose();
+        // Build the clipboard DIB once on the native message reader thread. Subsequent
+        // foreground switches only copy this byte array into Windows-owned memory.
+        static byte[] ToDib(byte[] png) {
+            using (var input = new MemoryStream(png)) using (
+                var source = Image.FromStream(
+                    input, true,
+                    true)) using (var bitmap =
+                                      new Bitmap(
+                                          source.Width, source.Height,
+                                          PixelFormat.Format24bppRgb)) using (var data =
+                                                                                  new MemoryStream(
+                                                                                      54 +
+                                                                                      ((source.Width * 3 + 3) &
+                                                                                       ~3) *
+                                                                                          source.Height)) {
+                using (var g = Graphics.FromImage(bitmap)) {
+                    g.Clear(Color.White);
+                    g.DrawImageUnscaled(source, 0, 0);
+                }
+                bitmap.Save(data, ImageFormat.Bmp);
+                var dib = new byte[data.Length - 14];
+                Buffer.BlockCopy(data.GetBuffer(), 14, dib, 0, dib.Length);
+                return dib;
+            }
         }
     }
 }

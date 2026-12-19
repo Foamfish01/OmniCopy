@@ -1,0 +1,299 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      TextElement.FontFamily="Segoe UI, Microsoft YaHei UI" TextElement.FontSize="14"
+      TextElement.Foreground="#122C50" TextOptions.TextFormattingMode="Ideal"
+      TextOptions.TextRenderingMode="Grayscale" UseLayoutRounding="True" ClipToBounds="True">
+  <Grid.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#102A4C"/>
+    <SolidColorBrush x:Key="Quiet" Color="#425F7E"/>
+    <SolidColorBrush x:Key="Blue" Color="#1550CC"/>
+    <LinearGradientBrush x:Key="Water" StartPoint="0,0" EndPoint=".85,1">
+      <GradientStop Color="#F7FCFF" Offset="0"/>
+      <GradientStop Color="#CBEBFF" Offset=".41"/>
+      <GradientStop Color="#C8DCFF" Offset=".78"/>
+      <GradientStop Color="#E7F6FF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Ice" StartPoint=".2,0" EndPoint=".7,1">
+      <GradientStop Color="#EFFFFFFF" Offset="0"/>
+      <GradientStop Color="#B6F4FAFF" Offset=".53"/>
+      <GradientStop Color="#DBFFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Action" StartPoint=".5,0" EndPoint=".5,1">
+      <GradientStop Color="#488CFF" Offset="0"/>
+      <GradientStop Color="#1868F6" Offset=".37"/>
+      <GradientStop Color="#1447D5" Offset=".93"/>
+      <GradientStop Color="#4182FF" Offset="1"/>
+    </LinearGradientBrush>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Background" Value="{StaticResource Ice}"/>
+      <Setter Property="BorderBrush" Value="#DFFFFFFF"/>
+      <Setter Property="Padding" Value="16,9"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Rim" CornerRadius="19" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                    Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" RenderTransformOrigin=".5,.5">
+
+              <Grid>
+                <Border Background="White" x:Name="Glow" Margin="-4" CornerRadius="13" Opacity="0"/>
+                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Glow" Property="Opacity" Value=".18"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Rim" Property="Opacity" Value=".77"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Rim" Property="BorderBrush" Value="#2054E8"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Rim" Property="Opacity" Value=".46"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="MainButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="{StaticResource Action}"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="BorderBrush" Value="#5D9FFF"/>
+    </Style>
+    <Style x:Key="Plain" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Padding" Value="9,6"/>
+    </Style>
+    <Style x:Key="Surface" TargetType="Border">
+      <Setter Property="CornerRadius" Value="22"/>
+      <Setter Property="BorderThickness" Value="1.4"/>
+      <Setter Property="BorderBrush" Value="#EFFFFFFF"/>
+      <Setter Property="Background" Value="{StaticResource Ice}"/>
+      <Setter Property="Padding" Value="20"/>
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Quiet}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="LineHeight" Value="21"/>
+    </Style>
+    <Style TargetType="Path">
+      <Setter Property="StrokeLineJoin" Value="Round"/>
+      <Setter Property="StrokeStartLineCap" Value="Round"/>
+      <Setter Property="StrokeEndLineCap" Value="Round"/>
+    </Style>
+  </Grid.Resources>
+  <Grid Background="{StaticResource Water}" IsHitTestVisible="False">
+    <Viewbox Stretch="Fill">
+      <Canvas Width="540" Height="466">
+        <Canvas.RenderTransform><TranslateTransform Y="45"/></Canvas.RenderTransform>
+        <Ellipse Width="480" Height="380" Canvas.Left="142" Canvas.Top="-102">
+          <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#AFFFFFFF"/><GradientStop Color="#00F9FFFF" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+        </Ellipse>
+        <Path Data="M-20,45 C160,45 114,386 570,151 L570,460 L-20,460Z">
+          <Path.Fill><LinearGradientBrush StartPoint="0,.1" EndPoint=".8,1">
+            <GradientStop Color="#4FC0F8"/><GradientStop Color="#899DDAFF" Offset=".28"/>
+            <GradientStop Color="#B68BB9FF" Offset=".57"/><GradientStop Color="#51F1FAFF" Offset="1"/>
+          </LinearGradientBrush></Path.Fill>
+        </Path>
+        <Path Data="M-30,104 C130,119 213,399 580,72 L580,500 L-30,500Z" Stroke="#A0FFFFFF" StrokeThickness="1.4">
+          <Path.Fill><LinearGradientBrush StartPoint="0,.35" EndPoint=".92,.7">
+            <GradientStop Color="#50B9F8FF"/><GradientStop Color="#B5E7F5FF" Offset=".37"/>
+            <GradientStop Color="#93BDF1FF" Offset=".74"/><GradientStop Color="#79FFFFFF" Offset="1"/>
+          </LinearGradientBrush></Path.Fill>
+        </Path>
+        <Path Data="M-20,285 C97,442 321,119 558,199 L558,500 L-20,500Z" Stroke="#D9FFFFFF" StrokeThickness="1.6">
+          <Path.Fill><LinearGradientBrush StartPoint=".4,0" EndPoint=".62,1">
+            <GradientStop Color="#A4FFFFFF"/><GradientStop Color="#59BFDEFF" Offset=".28"/>
+            <GradientStop Color="#D7E4E9FF" Offset=".65"/><GradientStop Color="#E9F7FAFF" Offset="1"/>
+          </LinearGradientBrush></Path.Fill>
+        </Path>
+        <Path Data="M-30,325 C216,172 244,455 580,222 L580,496 L-30,496Z" Stroke="#8AFFFFFF" Fill="#64F8FDFF"/>
+      </Canvas>
+    </Viewbox>
+  </Grid>
+  <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="60"/><RowDefinition/></Grid.RowDefinitions>
+    <Grid Name="Bar" Background="Transparent" Margin="22,0,12,0">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Border Width="29" Height="29" Background="{StaticResource Action}" CornerRadius="9">
+          <Path Data="M1 7V1H7 M12 1H18V7 M1 12V18H7 M9 9L18 12L14 14L12 18Z"
+              Stroke="White" StrokeThickness="2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+        <TextBlock Text="OmniCopy" FontSize="19" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+        <TextBlock Name="Subtitle" FontSize="13" Margin="12,3,0,0" Foreground="{StaticResource Quiet}" VerticalAlignment="Center"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button Name="Minimize" ToolTip="最小化" AutomationProperties.Name="最小化" Style="{StaticResource Plain}" Width="40" Height="34">
+          <Path Stroke="#193550" StrokeThickness="1.4" Data="M0 0H12"/>
+        </Button>
+        <Button Name="Close" ToolTip="关闭" AutomationProperties.Name="关闭" Style="{StaticResource Plain}" Width="40" Height="34">
+          <Path Stroke="#193550" StrokeThickness="1.5" Data="M0 0L11 11M0 11L11 0"/>
+        </Button>
+      </StackPanel>
+    </Grid>
+    <Grid Name="Home" Grid.Row="1" Margin="22,0,22,21">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top">
+        <Grid Width="156" Height="135" Name="Lens" IsHitTestVisible="False">
+          <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+          <Ellipse Width="131" Height="47" VerticalAlignment="Bottom" Margin="0,0,0,-6"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#36325DC6"/><GradientStop Color="#00325EC6" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
+          <Border Width="102" Height="93" CornerRadius="28" RenderTransformOrigin=".5,.5" Margin="19,3,0,0">
+            <Border.RenderTransform><RotateTransform Angle="13"/></Border.RenderTransform>
+            <Border.Effect><DropShadowEffect Color="#2C65C9" ShadowDepth="5" BlurRadius="22" Opacity=".32" Direction="292"/></Border.Effect>
+            <Border.Background><LinearGradientBrush StartPoint=".1,.05" EndPoint=".85,1">
+              <GradientStop Color="#08BCE3"/><GradientStop Color="#4787FC" Offset=".48"/><GradientStop Color="#5357DF" Offset="1"/>
+            </LinearGradientBrush></Border.Background>
+          </Border>
+          <Border Width="108" Height="96" Margin="0,9,11,0" CornerRadius="27" BorderThickness="2" BorderBrush="#F8FFFFFF"
+              RenderTransformOrigin=".5,.5">
+            <Border.RenderTransform><RotateTransform Angle="-7"/></Border.RenderTransform>
+            <Border.Background><LinearGradientBrush StartPoint=".12,0" EndPoint=".9,1">
+              <GradientStop Color="#F6FFFFFF"/><GradientStop Color="#67F1FCFF" Offset=".38"/><GradientStop Color="#304AC2FF" Offset=".64"/><GradientStop Color="#A5FFFFFF" Offset="1"/>
+            </LinearGradientBrush></Border.Background>
+            <Grid>
+              <Path Fill="#31FFFFFF" Data="M0 17 Q2 0 25 0 H84 Q94 0 99 14 C65 40 49 16 0 60 Z" VerticalAlignment="Top" HorizontalAlignment="Left"/>
+              <Path Stroke="White" StrokeThickness="4" Data="M1 15V5Q1 1 5 1H16 M39 1H49Q53 1 53 5V15 M1 32V42Q1 46 5 46H16 M39 46H49Q53 46 53 42V32" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Path Data="M1 1H30 M1 10H20" Stroke="White" StrokeThickness="4" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
+        </Grid>
+        <TextBlock Text="截图、提取文字与表格" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" Margin="0,10,0,18"/>
+        <Grid>
+          <Border Width="216" Height="51" Background="#275BE7" CornerRadius="20">
+            <Border.Effect><DropShadowEffect Color="#074BD7" Direction="270" ShadowDepth="6" BlurRadius="18" Opacity=".38"/></Border.Effect>
+          </Border>
+          <Button Name="Capture" Style="{StaticResource MainButton}" Width="222" Height="53" Padding="17,8" FontSize="17">
+          <StackPanel Orientation="Horizontal">
+            <Path Stroke="White" StrokeThickness="1.9" VerticalAlignment="Center" Margin="0,0,10,0"
+                  Data="M0 6V2Q0 0 2 0H6 M13 0H17Q19 0 19 2V6 M0 13V17Q0 19 2 19H6 M13 19H17Q19 19 19 17V13 M6 9.5H13M9.5 6V13"/>
+            <TextBlock Text="开始框选"/>
+          </StackPanel>
+        </Button>
+        </Grid>
+        <CheckBox Name="Hotkey" HorizontalAlignment="Center" Margin="0,20,0,0" Cursor="Hand" Foreground="#294666"
+            Content="启用快捷键   Ctrl + Alt + X" ToolTip="在此窗口打开或最小化时生效">
+          <CheckBox.Template>
+            <ControlTemplate TargetType="CheckBox">
+              <StackPanel Orientation="Horizontal">
+                <Border Name="Track" Background="#879AB4" BorderBrush="#85FFFFFF" BorderThickness="1" CornerRadius="11" Width="35" Height="21">
+                  <Ellipse Name="Thumb" HorizontalAlignment="Left" Width="15" Height="15" Fill="White" Margin="2,0"/>
+                </Border>
+                <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="#1863F0"/><Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/></Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#103CD2"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </CheckBox.Template>
+        </CheckBox>
+      </StackPanel>
+      <Button Name="Browser" Padding="17,13" Height="79" HorizontalContentAlignment="Stretch" VerticalAlignment="Bottom">
+        <Grid>
+          <Border Width="43" Height="43" CornerRadius="14" HorizontalAlignment="Left" Background="#CCE0EEFF">
+            <Path Data="M1 5Q1 1 5 1H20Q24 1 24 5V17Q24 21 20 21H5Q1 21 1 17Z M1 7H24 M5 4H7" Stroke="#1957DB"
+                  StrokeThickness="1.9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel Margin="58,0,30,0" VerticalAlignment="Center">
+            <TextBlock Text="浏览器扩展" FontSize="16" FontWeight="SemiBold"/>
+            <TextBlock Name="BrowserHint" Style="{StaticResource Hint}" Margin="0,2,0,0"/>
+          </StackPanel>
+          <Path HorizontalAlignment="Right" VerticalAlignment="Center" Data="M1 1L7 7L1 13" Stroke="#32597E" StrokeThickness="1.7" Margin="0,0,5,0"/>
+        </Grid>
+      </Button>
+    </Grid>
+    <StackPanel Name="InstallPane" Visibility="Collapsed" Grid.Row="1" Margin="23,0,23,17">
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,11">
+        <Button Name="Back" Style="{StaticResource Plain}" AutomationProperties.Name="返回" ToolTip="返回">
+          <Path Data="M7 1L1 7L7 13 M1 7H17" Stroke="#203C63" StrokeThickness="1.7"/>
+        </Button>
+        <TextBlock Text="连接浏览器" FontWeight="SemiBold" FontSize="20" VerticalAlignment="Center" Margin="5,0,0,0"/>
+      </StackPanel>
+      <Border Style="{StaticResource Surface}" Padding="19,14">
+        <StackPanel>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Name="Install" Style="{StaticResource MainButton}" VerticalAlignment="Center"/>
+            <StackPanel><TextBlock Name="State" FontWeight="SemiBold" FontSize="16"/><TextBlock Text="仅安装到当前用户，无需管理员权限" Style="{StaticResource Hint}"/></StackPanel>
+          </DockPanel>
+          <Separator Background="#26819ECC" Margin="0,11,0,9"/>
+          <TextBlock Text="在浏览器地址栏打开扩展管理页" FontWeight="SemiBold"/>
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,12">
+            <Button Name="Edge" Content="复制 Edge 地址"/>
+            <Button Name="Chrome" Content="复制 Chrome 地址" Margin="9,0,0,0"/>
+          </StackPanel>
+          <TextBlock Style="{StaticResource Hint}" Text="开启开发人员模式，选择「加载已解压的扩展」，在文件夹地址栏粘贴扩展路径并选定。"/>
+          <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+            <Button Name="CopyPath" Content="复制扩展路径" Style="{StaticResource MainButton}"/>
+            <Button Name="Folder" Content="打开目录" Margin="9,0,0,0"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <DockPanel Margin="1,12">
+        <Button Name="Remove" DockPanel.Dock="Right" Style="{StaticResource Plain}" Content="卸载助手" Foreground="#9B3049"/>
+        <Button Name="Tutorial" HorizontalAlignment="Left" Content="打开练习页   ↗" Style="{StaticResource Plain}" Foreground="{StaticResource Blue}"/>
+      </DockPanel>
+    </StackPanel>
+    <Grid Name="Result" Visibility="Collapsed" Grid.Row="1" Margin="22,0,22,20">
+      <Grid.RowDefinitions><RowDefinition Height="2*"/><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Border Style="{StaticResource Surface}" Background="#CEFFFFFF" Padding="9">
+        <Image Name="Shot" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+      </Border>
+      <DockPanel Grid.Row="1" Margin="0,12">
+        <Button Name="Read" DockPanel.Dock="Right" Content="重新识别" Padding="14,7"/>
+        <ComboBox Name="Language" DockPanel.Dock="Right" SelectedIndex="0" Margin="0,2,9,2" MinWidth="107" Padding="8,5" VerticalContentAlignment="Center">
+          <ComboBox.Template>
+            <ControlTemplate TargetType="ComboBox">
+              <Grid>
+                <ToggleButton Focusable="False" Cursor="Hand" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                  <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                    <Border Background="{StaticResource Ice}" BorderBrush="White" BorderThickness="1" CornerRadius="17"/>
+                  </ControlTemplate></ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" VerticalAlignment="Center" Margin="14,0,24,0" IsHitTestVisible="False"/>
+                <Path Data="M0 0L4 4L8 0" Stroke="#355488" StrokeThickness="1.6" HorizontalAlignment="Right" Margin="0,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <Popup Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True">
+                  <Border Background="#FAFEFF" MinWidth="108" Padding="6" CornerRadius="12" BorderBrush="#C9DFEC" BorderThickness="1">
+                    <ItemsPresenter/>
+                  </Border>
+                </Popup>
+              </Grid>
+            </ControlTemplate>
+          </ComboBox.Template>
+          <ComboBoxItem Content="系统语言"/><ComboBoxItem Content="中文"/><ComboBoxItem Content="英文"/>
+        </ComboBox>
+        <StackPanel Orientation="Horizontal">
+          <Button Name="TextView" Content="文字" Padding="20,7"/>
+          <Button Name="TableView" Content="表格" Padding="20,7" Margin="6,0" Visibility="Collapsed"/>
+        </StackPanel>
+      </DockPanel>
+      <Border Grid.Row="2" Style="{StaticResource Surface}" Background="#EAFFFFFF" Padding="11">
+        <Grid>
+          <TextBox Name="Editor" BorderThickness="0" AcceptsReturn="True" AcceptsTab="True"
+            TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="5" Foreground="{StaticResource Ink}"
+            Background="Transparent" FontSize="16" MaxLength="100000"/>
+          <DataGrid Name="Cells" CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False"
+            CanUserResizeRows="False" HeadersVisibility="Column" Visibility="Collapsed" CanUserSortColumns="False"
+            Background="Transparent" BorderThickness="0" HorizontalGridLinesBrush="#DEE9F7" VerticalGridLinesBrush="#DEE9F7"
+            AlternatingRowBackground="#F4F9FF" MinColumnWidth="90" ColumnWidth="*" RowHeight="37" ColumnHeaderHeight="33"
+            Foreground="{StaticResource Ink}" SelectionUnit="Cell" SelectionMode="Single" FontSize="15">
+            <DataGrid.ColumnHeaderStyle>
+              <Style TargetType="DataGridColumnHeader">
+                <Setter Property="Padding" Value="10,0"/><Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="#214D90"/><Setter Property="Background" Value="#E1EFFF"/>
+              </Style>
+            </DataGrid.ColumnHeaderStyle>
+          </DataGrid>
+        </Grid>
+      </Border>
+      <Grid Grid.Row="3" Margin="0,15,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+          <Button Name="Save" Content="保存 PNG"/><Button Name="CopyShot" Content="复制截图" Margin="8,0"/>
+        </StackPanel>
+        <Button Name="Copy" HorizontalAlignment="Right" Style="{StaticResource MainButton}" Content="复制文字" MinWidth="126"/>
+      </Grid>
+    </Grid>
+    <Border Grid.RowSpan="2" Name="Toast" Background="#F31A3051" HorizontalAlignment="Center" MaxWidth="446"
+            VerticalAlignment="Bottom" Padding="17,11" Margin="12,0,12,72" CornerRadius="15" Visibility="Collapsed" IsHitTestVisible="False">
+      <TextBlock Name="Notice" TextWrapping="Wrap" Foreground="White" LineHeight="21"/>
+    </Border>
+  </Grid>
+</Grid>

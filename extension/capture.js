@@ -10,57 +10,104 @@
   const root = host.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = `
-:host{color-scheme:light} *{box-sizing:border-box}
-.mask,.backdrop,.tip,.done{font:14px/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;letter-spacing:normal;color:var(--ink);text-align:left;direction:ltr;--ink:#141e39;--dim:#586680;--line:#dce3ef;--panel:#fff;--surface:#f3f6fb;--blue:#2549e8;--on:#eaf0ff;--green:#08754e;--bad:#ad3512}
-button,a,input,textarea{font:inherit;color:inherit;letter-spacing:0}button{cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center;border:0;border-radius:9px;padding:9px 14px;background:var(--surface);font-weight:550;white-space:nowrap}
-button:hover,button.ghost:hover{background:var(--on);color:var(--blue)}
-button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7491ff;outline-offset:1px}
-button:disabled{opacity:.55;cursor:wait}
-button.primary{background:#2449ec;color:white;box-shadow:0 3px 8px #1745ce1a}
-.primary:hover{background:#163bcc;color:white}
-svg{flex-shrink:0;width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
-.mask{position:fixed;inset:0;cursor:crosshair;touch-action:none;user-select:none;background:#17245538}
-.rect{position:absolute;border:2px solid #3765ff;box-shadow:0 0 0 9999px #09143970;pointer-events:none}
-.rect::before,.rect::after{content:"";position:absolute;width:7px;height:7px;background:white;border:2px solid #2449ec}
-.rect::before{left:-6px;top:-6px}.rect::after{bottom:-6px;right:-6px}
-.tip,.done{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:11px 19px;color:white;background:#13203b;border-radius:14px;box-shadow:0 5px 24px #0003;pointer-events:none;width:max-content;max-width:95vw}
-.done{background:#123751}.backdrop{position:fixed;inset:0;background:#111a3359;display:grid;place-items:center;padding:12px;overscroll-behavior:contain}
-.panel{width:min(764px,100%);min-width:0;max-height:95vh;overflow:auto;border-radius:20px;background:var(--panel);box-shadow:0 28px 92px #0f173c42,0 2px 12px #11193922;padding:22px;color:var(--ink)}
-.panel:focus{outline:none}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.head{margin-bottom:16px;gap:7px}
-.head b{font-size:21px;letter-spacing:-.8px}.head img{width:30px;height:30px}.head span.muted{margin-left:4px;padding:3px 8px;background:var(--surface);border-radius:6px}
-.muted,.note{color:var(--dim);font-size:12px}.spacer{flex:1}button.ghost{background:none;padding:7px 9px;color:var(--dim);font-size:13px}
-.tabs{gap:6px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.tabs button{background:transparent;font-size:14px;padding:7px 13px;color:var(--dim)}
-.tabs button:hover{background:var(--surface)}.tabs button[aria-pressed=true]{color:var(--blue);background:var(--on)}
-.meta{font-size:12px;color:var(--dim);min-height:40px;gap:10px}.meta button.ghost{color:var(--blue);padding:4px;font-size:12px}
-.preview{height:clamp(166px,38vh,378px);border-radius:12px;background:var(--surface);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;position:relative}
-.preview[data-mode=shot]{display:grid;place-items:center;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:14px 14px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
-.shot{display:block;max-width:98%;max-height:calc(100% - 12px);object-fit:contain;border-radius:3px;box-shadow:0 5px 30px #101a3620;cursor:zoom-in}
+:host{color-scheme:light}
+*{box-sizing:border-box}
+.mask,.backdrop,.tip,.done{
+  --ink:#102849;--dim:#465f7d;--line:#58769e2e;--paper:#fbfdff;--well:#f8fbffd9;
+  --blue:#1459df;--ice:#ffffffa3;--focus:#2471ff;--edge:#ffffffeb;--green:#057355;--bad:#a32840;
+  --glass:linear-gradient(142deg,#f7fcfff2,#e4f3ffca 46%,#d0e4ffc9 82%,#f4feffe2);
+  --solid:linear-gradient(144deg,#faffff,#dceeff 50%,#cfdeff 85%,#eefbff);
+  font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:normal;text-align:left;direction:ltr;color:var(--ink)
+}
+button,a,input,textarea,select{font:inherit;color:inherit;letter-spacing:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--edge);border-radius:15px;
+  padding:10px 15px;cursor:pointer;background:var(--ice);font-weight:550;white-space:nowrap;box-shadow:0 2px 5px #234a7f09;
+  transition:background .16s,color .16s,box-shadow .18s,transform .18s cubic-bezier(.2,.8,.3,1)}
+button:hover{background:var(--paper);color:var(--blue);transform:translateY(-1px)}
+button:active{transform:translateY(1px) scale(.98)}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button:disabled{opacity:.6;cursor:wait}
+button.primary{color:white;border-color:#2266e6;background:linear-gradient(#438bff,#2068f4 42%,#164bd6);
+  box-shadow:inset 0 1px 1px #ffffff80,inset 0 -2px 4px #0c32a644,0 5px 12px #164ae338}
+button.primary:hover{color:white;box-shadow:inset 0 1px 2px #fffe,0 6px 18px #164ae351}
+svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex-shrink:0}
+.mask,.backdrop{position:fixed;inset:0}
+.mask{contain:strict;overflow:hidden;background:#11294b36;cursor:crosshair;touch-action:none;user-select:none}
+.mask.picking{background:transparent}
+.shade{display:none}
+.picking .shade{display:block;position:absolute;inset:0 auto auto 0;width:1px;height:1px;transform-origin:0 0;background:#0c204965;will-change:transform;pointer-events:none}
+.rect{position:absolute;inset:0 auto auto 0;outline:2px solid #338bff;box-shadow:inset 0 0 0 1px #ffffffb0;will-change:transform;pointer-events:none}
+.rect:before,.rect:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#196dfa;border:2px solid white}
+.rect:before{left:-6px;top:-6px}.rect:after{right:-6px;bottom:-6px}
+.tip,.done{position:fixed;top:22px;left:50%;transform:translateX(-50%);padding:10px 19px;color:white;
+  background:#132c50f5;border-radius:30px;border:1px solid #ffffff66;box-shadow:0 4px 18px #0d244535;
+  pointer-events:none;width:max-content;max-width:95vw;font-variant-numeric:tabular-nums}
+.backdrop{background:#10274361;display:grid;place-items:center;padding:13px;overscroll-behavior:contain}
+.panel{color:var(--ink);width:min(778px,100%);min-width:0;max-height:95vh;overflow:auto;
+  border-radius:29px;box-shadow:inset 0 2px 3px #ffffff88,0 22px 65px #041a433d,0 2px 8px #0d2b5629;
+  padding:20px 22px;border:1px solid var(--edge);background:var(--glass);backdrop-filter:blur(22px) saturate(145%);
+  animation:open .24s cubic-bezier(.18,.9,.22,1) both;overscroll-behavior:contain}
+.panel:focus{outline:none}
+@keyframes open{from{opacity:0;transform:translateY(8px) scale(.989)}to{opacity:1;transform:none}}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.head{margin-bottom:16px;gap:8px}.head b{font-size:20px;letter-spacing:-.65px}.head img{width:29px;height:29px}
+.muted,.note{color:var(--dim);font-size:13px}.muted{margin-left:6px}.spacer{flex:1}
+button.ghost{border-color:transparent;box-shadow:none;background:transparent;padding:7px 9px;font-size:13px;color:var(--dim)}
+button.ghost:hover{background:var(--ice);color:var(--blue)}
+.tabs{gap:3px;border:1px solid var(--edge);border-radius:18px;background:#6b92cc17;padding:4px;
+  box-shadow:inset 0 1px 3px #093f8d08}
+.tabs button{flex:1;box-shadow:none;background:transparent;border-color:transparent;font-size:14px;padding:7px 9px;color:var(--dim);border-radius:14px}
+.tabs button:hover{color:var(--blue)}
+.tabs button[aria-pressed=true]{background:var(--paper);box-shadow:0 2px 6px #18427d17;color:var(--blue);border-color:var(--edge)}
+.meta{font-size:13px;color:var(--dim);min-height:49px;padding:4px 2px}
+.meta button.ghost{color:var(--blue);padding:5px 7px}
+select{font:inherit;border:1px solid var(--line);border-radius:11px;background:var(--paper);padding:4px 5px;cursor:pointer}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cursor:pointer}
+.preview{height:clamp(176px,39vh,394px);overflow:auto;overscroll-behavior:contain;position:relative;background:var(--well);
+  border:1px solid var(--edge);border-radius:17px;isolation:isolate;scrollbar-width:thin;box-shadow:inset 0 1px 4px #28497410}
+.preview>*{animation:open .19s ease-out}
+.preview[data-mode=shot]{display:grid;place-items:center;grid-template: minmax(0,1fr) / minmax(0,1fr);
+  background-image:radial-gradient(var(--line) .8px,transparent .8px);background-size:15px 15px}
+.shot{display:block;max-width:97%;max-height:calc(100% - 14px);border-radius:4px;box-shadow:0 5px 26px #0f37631a;cursor:zoom-in;object-fit:contain}
 .preview[data-mode=shot].zoom{display:block}
 .zoom .shot{max-width:none;max-height:none;cursor:zoom-out;border-radius:0}
-.preview table{border-collapse:separate;border-spacing:0;min-width:100%;background:var(--panel)}
-.preview td,.preview th{border:solid var(--line);border-width:0 1px 1px 0;padding:8px 12px;white-space:pre;max-width:290px;overflow:hidden;text-overflow:ellipsis;font-size:13px;cursor:text;text-align:left;font-weight:400}
-.preview th{position:sticky;top:0;z-index:1;background:var(--on);color:var(--blue);font-weight:600;text-align:center;padding:5px}
-.preview th label{display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
-select{background:var(--panel);color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:3px;font:inherit}input[type=checkbox]{width:15px;height:15px;accent-color:#274bed;margin:0;cursor:pointer}
-.preview td.dim{color:var(--dim);opacity:.45;text-decoration:line-through;background:var(--surface)}
-.preview td[contenteditable=plaintext-only]:focus{outline:2px solid var(--blue);outline-offset:-2px;white-space:pre-wrap;overflow-wrap:anywhere}
-.preview textarea{resize:none;display:block;background:var(--panel);border:none;line-height:1.8;padding:16px;width:100%;height:100%}
+.preview table{border-spacing:0;min-width:100%;background:var(--paper)}
+.preview td,.preview th{border:solid var(--line);border-width:0 1px 1px 0;padding:9px 13px;white-space:pre;max-width:300px;overflow:hidden;text-overflow:ellipsis;font-size:14px;cursor:text;text-align:left;font-weight:400}
+.preview th{position:sticky;top:0;z-index:1;background:var(--paper);color:var(--blue);font-weight:600;text-align:center;padding:7px}
+.preview th label{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.preview td.dim{color:var(--dim);opacity:.52;text-decoration:line-through}
+.preview td[contenteditable=plaintext-only]:focus{outline:2px solid var(--focus);outline-offset:-2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.preview textarea{resize:none;display:block;background:var(--paper);border:none;line-height:1.8;padding:17px;width:100%;height:100%;font-size:15px}
 .preview textarea:focus-visible{outline-offset:-3px}
-.url{display:grid;gap:2px;border-bottom:1px solid var(--line);padding:12px 14px;background:var(--panel);overflow-wrap:anywhere}
-.url a{color:var(--blue);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr));gap:10px;padding:10px}
-.gallery figure{margin:0;background:var(--panel);border-radius:10px;overflow:hidden;border:1px solid var(--line)}
-.gallery figure:has(input:checked){border-color:var(--blue)}
-.gallery figure>button{display:block;width:100%;padding:8px;background:none}
-.gallery img{display:block;width:100%;height:135px;object-fit:contain}
-.gallery figcaption{display:flex;align-items:center;gap:5px;padding:4px 8px 7px;font-size:12px}
+.url{display:grid;gap:3px;border-bottom:1px solid var(--line);padding:12px 16px;overflow-wrap:anywhere}
+.url a{color:var(--blue);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px;padding:10px}
+.gallery figure{margin:0;background:var(--paper);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.gallery figure:has(input:checked){border-color:var(--focus)}
+.gallery figure>button{display:block;width:100%;padding:8px;background:transparent;border:none}
+.gallery img{display:block;width:100%;height:147px;object-fit:contain}
+.gallery figcaption{display:flex;align-items:center;gap:5px;padding:4px 10px 7px;font-size:12px}
 .gallery label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-right:auto}
 .gallery .ghost{padding:5px}
-.bottom{margin-top:16px;gap:9px}.status{margin-top:11px;min-height:20px;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
-.status.bad{color:var(--bad)}.status.ok{color:var(--green)}.note{margin-top:4px}
-@media(max-width:600px){.panel{padding:14px}.tabs{gap:3px}.tabs button{padding:6px 8px;font-size:13px}.head{gap:3px}.head b{font-size:18px}.head span.muted{display:none}.bottom button{padding:8px 10px;font-size:13px}.bottom .spacer{display:none}.preview{height:32vh}}
-@media(prefers-color-scheme:dark){:host{color-scheme:dark}.backdrop,.mask{--ink:#edf2ff;--dim:#aebbd0;--line:#35425b;--panel:#192337;--surface:#101a2c;--on:#263c72;--blue:#a2bbff;--bad:#ff9e7c;--green:#98e6be}.backdrop{background:#050c1aa6}.panel{border:1px solid #46546a}}
+.pending{color:var(--dim);padding:12px}
+.bottom{margin-top:17px;gap:9px}
+.status,.note{margin-top:12px;color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+.status:empty{display:none}.status.bad{color:var(--bad)}.status.ok{color:var(--green)}
+@media(max-width:640px){
+ .panel{padding:14px;border-radius:23px}.tabs button{padding:6px 8px;font-size:13px;gap:4px}
+ .head{gap:2px}.head b{font-size:17px}.head img{width:24px;height:24px}.head .muted{display:none}
+ .head button.ghost{padding:6px}.bottom{gap:6px}.bottom button{padding:8px 9px;font-size:13px}
+ .bottom .spacer{display:none}.preview{height:32vh}.meta{font-size:12px}
+}
+@media(prefers-color-scheme:dark){
+ :host{color-scheme:dark}
+ .backdrop{--ink:#f0f6ff;--dim:#b6c7e2;--line:#abcaff29;--edge:#e4f3ff30;--ice:#c7deff14;
+ --blue:#99c3ff;--green:#96ebc1;--bad:#ffa6af;--paper:#17263e;--well:#0e1f36cc;
+ --solid:linear-gradient(142deg,#223955,#142747 52%,#25325a);--glass:linear-gradient(145deg,#223955ef,#172a43f5,#15203dee);background:#02081887}
+ .panel{box-shadow:inset 0 1px 2px #ffffff26,0 24px 72px #010b2277}
+}
+@media(prefers-reduced-motion:reduce){.panel,.preview>*{animation:none}button{transition:none}}
+@media(prefers-reduced-transparency:reduce){.panel{backdrop-filter:none;background:var(--solid)}}
 `;
   root.append(style);
   const dom = (tag, cls, text) => {
@@ -127,43 +174,64 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
     e.preventDefault();
     close();
   });
+  const shades = Array.from({ length: 4 }, () => add(mask, 'i', 'shade'));
+  let frame = 0,
+    latest;
+  function paint() {
+    frame = 0;
+    if (!start) return;
+    const { x: left, y: top, width, height } = box;
+    const shade = (index, x, y, w, h) => {
+      shades[index].style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + w + ',' + h + ')';
+    };
+    shade(0, 0, 0, start.w, top);
+    shade(1, 0, top, left, height);
+    shade(2, left + width, top, start.w - left - width, height);
+    shade(3, 0, top + height, start.w, start.h - top - height);
+    rect.style.transform = 'translate3d(' + left + 'px,' + top + 'px,0)';
+    rect.style.width = width + 'px';
+    rect.style.height = height + 'px';
+    const label =
+      Math.round(width) + ' × ' + Math.round(height) + (latest ? '　·　松开智能粘贴' : '　·　松开预览');
+    if (tip.textContent !== label) tip.textContent = label;
+  }
   function update(e) {
-    const x = Math.min(innerWidth, Math.max(0, e.clientX)),
-      y = Math.min(innerHeight, Math.max(0, e.clientY));
+    const x = Math.min(start.w, Math.max(0, e.clientX));
+    const y = Math.min(start.h, Math.max(0, e.clientY));
+    latest = e.ctrlKey;
     box = {
       x: Math.min(x, start.x),
       y: Math.min(y, start.y),
       width: Math.abs(start.x - x),
       height: Math.abs(start.y - y),
     };
-    for (const [key, v] of Object.entries(box)) rect.style[{ x: 'left', y: 'top' }[key] || key] = v + 'px';
-    tip.textContent =
-      Math.round(box.width) +
-      ' × ' +
-      Math.round(box.height) +
-      (e.ctrlKey ? '　·　松开智能粘贴' : '　·　松开预览');
   }
   listen(mask, 'pointerdown', (e) => {
     if (e.button !== 0 || start || phase !== 'pick') return;
     e.preventDefault();
     e.stopPropagation();
     mask.setPointerCapture(e.pointerId);
-    start = { x: e.clientX, y: e.clientY };
+    start = { x: e.clientX, y: e.clientY, w: innerWidth, h: innerHeight, id: e.pointerId };
     rect = add(mask, 'div', 'rect');
-    mask.style.background = 'none';
+    mask.classList.add('picking');
     update(e);
+    paint();
   });
   listen(mask, 'pointermove', (e) => {
-    if (start) update(e);
+    if (!start || e.pointerId !== start.id) return;
+    update(e);
+    if (!frame) frame = requestAnimationFrame(paint);
   });
   listen(mask, 'pointercancel', close);
   listen(mask, 'pointerup', async (e) => {
-    if (!start || phase !== 'pick') return;
+    if (!start || e.pointerId !== start.id || phase !== 'pick') return;
+    cancelAnimationFrame(frame);
+    frame = 0;
     update(e);
     start = null;
     if (box.width < 8 || box.height < 8) {
       rect.remove();
-      mask.style.background = '';
+      mask.classList.remove('picking');
       tip.textContent = '范围太小，请重新框选';
       return;
     }
@@ -174,8 +242,10 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
     try {
       await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
       if (abort.signal.aborted) return;
+      const capture = msg({ action: 'capture' });
       const result = engine.collect(box);
-      const { data, error } = await msg({ action: 'capture' });
+      const { data, error } = await capture;
+      if (abort.signal.aborted) return;
       if (error) throw Error(error);
       if (w !== innerWidth || h !== innerHeight || sx !== scrollX || sy !== scrollY)
         throw Error('页面位置变了，请重新框选。');
@@ -191,53 +261,13 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
           (b.height * screen.height) / h,
           5000000
         );
-      const loading = add(root, 'div', 'tip', '正在提取选区…');
       result.size = Math.round(box.width) + ' × ' + Math.round(box.height) + ' 像素（网页）';
-      result.shot = await crop(box);
-      let remain = 10000000;
-      const encoded = [];
-      for (const [i, item] of result.images.entries()) {
-        if (abort.signal.aborted) return;
-        let data,
-          mode = '网页图';
-        try {
-          const image = item.el;
-          const limit = Math.min(2200000, Math.floor(remain / (result.images.length - i)));
-          const pixels = image.naturalWidth * image.naturalHeight;
-          if (pixels > limit) mode = '已缩小';
-          data = await render(image, 0, 0, image.naturalWidth, image.naturalHeight, limit);
-          remain -= Math.min(pixels, limit);
-        } catch {
-          mode = '屏幕裁图';
-          const r = item.r,
-            x = Math.max(r.left, box.x),
-            y = Math.max(r.top, box.y);
-          const bw = Math.min(r.right, box.x + box.width) - x,
-            bh = Math.min(r.bottom, box.y + box.height) - y;
-          data = await render(
-            screen,
-            (x * screen.width) / w,
-            (y * screen.height) / h,
-            (bw * screen.width) / w,
-            (bh * screen.height) / h,
-            300000
-          );
-        }
-        encoded.push({
-          data,
-          mode,
-          name:
-            String(i + 1).padStart(2, '0') +
-            '-' +
-            (item.name || 'image')
-              .replace(/[^\p{L}\p{N} _-]/gu, '')
-              .slice(0, 48)
-              .trim() +
-            '.png',
-        });
-      }
-      result.images = encoded;
-      loading.remove();
+      result.shot = crop(box);
+      // Keep the captured source identity. A carousel may change before Images is opened.
+      const items = result.images;
+      if (!items.length) screen.removeAttribute('src');
+      let task;
+      result.prepare = () => (task ??= encodeImages(items, screen, w, h, box));
       if (!abort.signal.aborted) panel(result, e.ctrlKey);
     } catch (err) {
       if (abort.signal.aborted) return;
@@ -251,6 +281,58 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       btn(p, '关闭', close);
     }
   });
+  // Encode only when the user requests individual files. Two workers share the
+  // pixel budget and keep item order, with one promise for all consumers.
+  async function encodeImages(items, screen, w, h, selection) {
+    let cursor = 0,
+      remain = 10000000;
+    async function next() {
+      while (cursor < items.length) {
+        if (abort.signal.aborted) return;
+        const i = cursor++,
+          item = items[i],
+          image = item.el;
+        const limit = Math.min(2200000, Math.floor(remain / (items.length - i)));
+        const pixels = image.naturalWidth * image.naturalHeight;
+        remain -= Math.min(pixels, limit);
+        item.name =
+          String(i + 1).padStart(2, '0') +
+          '-' +
+          ((item.name || '')
+            .replace(/[^\p{L}\p{N} _-]/gu, '')
+            .slice(0, 48)
+            .trim() || 'image') +
+          '.png';
+        try {
+          if (!pixels || (image.currentSrc || image.src) !== item.source) throw Error('图源已变更');
+          item.mode = pixels > limit ? '已缩小' : '网页图';
+          item.data = await blobFrom(render(image, 0, 0, image.naturalWidth, image.naturalHeight, limit));
+        } catch {
+          item.mode = '屏幕裁图';
+          const r = item.r,
+            x = Math.max(r.left, selection.x),
+            y = Math.max(r.top, selection.y);
+          const bw = Math.min(r.right, selection.x + selection.width) - x;
+          const bh = Math.min(r.bottom, selection.y + selection.height) - y;
+          item.data = await blobFrom(
+            render(
+              screen,
+              (x * screen.width) / w,
+              (y * screen.height) / h,
+              (bw * screen.width) / w,
+              (bh * screen.height) / h,
+              Math.min(300000, limit)
+            )
+          );
+        }
+        item.el = null;
+        item.source = null;
+      }
+    }
+    await Promise.all([next(), next()]);
+    // Release the full tab bitmap as soon as the fallback crops are complete.
+    screen.removeAttribute('src');
+  }
   function retry() {
     close();
     msg({ action: 'retry' }).catch(() => {});
@@ -261,28 +343,21 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
     c.width = Math.max(1, Math.round(w * scale));
     c.height = Math.max(1, Math.round(h * scale));
     c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
+    return c;
+  }
+  function blobFrom(c) {
     return new Promise((ok, fail) => {
-      c.toBlob((blob) => {
-        c.width = c.height = 1;
-        if (!blob) {
-          fail(Error('图片过大，请缩小选区。'));
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = () => ok(reader.result);
-        reader.onerror = () => fail(Error('读取图片失败。'));
-        reader.readAsDataURL(blob);
-      }, 'image/png');
+      c.toBlob((blob) => (blob ? ok(blob) : fail(Error('图片过大，请缩小选区。'))), 'image/png');
     });
   }
-  function png(url) {
-    const encoded = url.split(',')[1],
-      bytes = Uint8Array.fromBase64?.(encoded);
-    if (bytes) return new Blob([bytes], { type: 'image/png' });
-    const raw = atob(encoded),
-      fallback = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) fallback[i] = raw.charCodeAt(i);
-    return new Blob([fallback], { type: 'image/png' });
+  // Native messaging accepts JSON. Only materialize base64 when crossing that boundary.
+  function dataURL(blob) {
+    return new Promise((ok, fail) => {
+      const reader = new FileReader();
+      reader.onload = () => ok(reader.result);
+      reader.onerror = () => fail(Error('读取图片失败。'));
+      reader.readAsDataURL(blob);
+    });
   }
   function download(blob, name) {
     const a = dom('a');
@@ -317,6 +392,16 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
     phase = 'show';
     host.style.setProperty('pointer-events', 'auto', 'important');
     const { links, images, shot, kind } = data;
+    let screenshot;
+    const getShot = () => (screenshot ??= blobFrom(shot));
+    abort.signal.addEventListener(
+      'abort',
+      () => {
+        for (const item of images) if (item.url) URL.revokeObjectURL(item.url);
+        shot.width = shot.height = 1;
+      },
+      { once: true }
+    );
     let rows = data.rows,
       gridRows = null,
       gridCols = null;
@@ -353,8 +438,7 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       status.className = 'status' + (bad ? ' bad' : /^已/.test(s) ? ' ok' : '');
     };
     if (data.truncated) add(p, 'div', 'note', '内容较多，部分结果已省略。缩小选区可继续提取。');
-    if (images.some((i) => i.mode !== '网页图'))
-      add(p, 'div', 'note', '部分图片受跨域或尺寸限制，实际来源见图片页。');
+
     const options = [
       ['shot', '截图'],
       ['rows', '表格', rows.length],
@@ -372,7 +456,7 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       try {
         if (!navigator.clipboard?.write) throw Error('请在 HTTPS 网页使用剪贴板，或直接保存。');
         const formats = {};
-        if (type === 'shot' || type === 'images') formats['image/png'] = png(item || shot);
+        if (type === 'shot' || type === 'images') formats['image/png'] = item || getShot();
         else {
           const raw =
             type === 'rows'
@@ -397,16 +481,23 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
     async function activate(instant) {
       if (busy) return;
       busy = true;
-      say('正在连接 Windows 助手…');
+      say(images.length ? '正在准备图片…' : '正在连接 Windows 助手…');
       try {
+        const [capture] = await Promise.all([getShot(), data.prepare()]);
+        if (abort.signal.aborted) return;
+        const files = chosen();
+        if (capture.size + files.reduce((n, i) => n + i.data.size, 0) > 18000000)
+          throw Error('选区数据过大，请缩小范围或单独导出。');
         const packet = {
-          shot,
+          shot: await dataURL(capture),
           rows: sheet().map((r) => r.map(engine.safe)),
           text: (active === 'ocr' || active === 'grid' ? ocrText : text) || ocrText || engine.md(links),
-          images: chosen().map((i) => i.data),
-          names: chosen().map((i) => i.name),
+          images: await Promise.all(files.map((i) => dataURL(i.data))),
+          names: files.map((i) => i.name),
         };
-        if (JSON.stringify(packet).length > 24000000) throw Error('选区数据过大，请缩小选区或单独导出。');
+        const bytes = packet.shot.length + packet.images.reduce((sum, url) => sum + url.length, 0);
+        if (bytes + new TextEncoder().encode(JSON.stringify([packet.rows, packet.text])).length > 24000000)
+          throw Error('选区数据过大，请缩小选区或单独导出。');
         if (abort.signal.aborted) return;
         const res = await msg({ action: 'smart', packet });
         if (res.missing) {
@@ -481,7 +572,11 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
             read.disabled = true;
             read.textContent = '识别中…';
             try {
-              const response = await msg({ action: 'ocr', shot, lang: language });
+              const response = await msg({
+                action: 'ocr',
+                shot: await dataURL(await getShot()),
+                lang: language,
+              });
               if (abort.signal.aborted) return;
               if (!response.ok) throw Error(response.error || '无法识别。');
               if (!response.text?.trim()) throw Error('没有识别到文字，请尝试其他语言或更清晰的选区。');
@@ -545,25 +640,35 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       describe();
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.name === active));
       if (name === 'shot') {
-        const img = add(preview, 'img', 'shot');
-        img.src = shot;
-        img.alt = '选区截图';
-        img.onclick = () => preview.classList.toggle('zoom');
+        shot.className = 'shot';
+        shot.ariaLabel = '选区截图';
+        shot.onclick = () => preview.classList.toggle('zoom');
+        preview.append(shot);
       } else if (name === 'images') {
         const g = add(preview, 'div', 'gallery');
-        images.forEach((item, i) => {
-          const fig = add(g, 'figure'),
-            b = btn(fig, '', () => write('images', item.data));
-          const img = add(b, 'img');
-          img.src = item.data;
-          img.alt = item.name;
-          b.title = '复制 ' + item.name;
-          const bar = add(fig, 'figcaption');
-          checkbox(bar, item.mode, selected, i, describe);
-          const save = btn(bar, '', () => download(png(item.data), item.name), 'ghost');
-          save.append(symbol('save'));
-          save.ariaLabel = '保存 ' + item.name;
-        });
+        const loading = add(g, 'div', 'pending', '正在提取图片…');
+        data
+          .prepare()
+          .then(() => {
+            if (!g.isConnected) return;
+            loading.remove();
+            images.forEach((item, i) => {
+              const fig = add(g, 'figure'),
+                b = btn(fig, '', () => write('images', item.data));
+              const img = add(b, 'img');
+              img.src = item.url ??= URL.createObjectURL(item.data);
+              img.alt = item.name;
+              b.title = '复制 ' + item.name;
+              const bar = add(fig, 'figcaption');
+              checkbox(bar, item.mode, selected, i, describe);
+              const save = btn(bar, '', () => download(item.data, item.name), 'ghost');
+              save.append(symbol('save'));
+              save.ariaLabel = '保存 ' + item.name;
+            });
+          })
+          .catch((err) => {
+            loading.textContent = err.message;
+          });
       } else if (name === 'rows') {
         const table = add(preview, 'table'),
           head = add(table, 'tr');
@@ -628,11 +733,13 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       const ext = { shot: 'png', rows: 'csv', images: 'zip', links: 'md', text: 'txt', ocr: 'txt' }[name];
       btn(bottom, '保存 ' + ext.toUpperCase(), async () => {
         try {
+          if (name === 'images') await data.prepare();
+          if (abort.signal.aborted) return;
           const blob =
             name === 'shot'
-              ? png(shot)
+              ? await getShot()
               : name === 'images'
-                ? await omniZip(chosen().map((i) => ({ name: i.name, blob: png(i.data) })))
+                ? await omniZip(chosen().map((i) => ({ name: i.name, blob: i.data })))
                 : new Blob(
                     [
                       name === 'rows'
@@ -667,8 +774,10 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
       const labels = { shot: '截图', rows: '表格', links: 'Markdown', text: '文字', ocr: '识别文字' };
       if (name === 'links') btn(bottom, '复制网址', () => write('url'));
       if (name !== 'images') btn(bottom, '复制' + labels[name], () => write(name)).prepend(symbol('copy'));
-      btn(bottom, '智能粘贴', () => activate(false), 'primary').prepend(symbol('smart'));
-      say('智能粘贴需安装 Windows 助手。直接复制和保存可独立使用。');
+      const smart = btn(bottom, '智能粘贴', () => activate(false), 'primary');
+      smart.prepend(symbol('smart'));
+      smart.title = '需要 Windows 助手，按目标窗口自动切换粘贴格式';
+      if (!busy) say('');
     }
     for (const [id, label, count] of options) {
       const b = btn(tabs, label + (count ? ' ' + count : ''), () => select(id));

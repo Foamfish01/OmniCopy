@@ -1,14 +1,12 @@
 using System;
 using System.IO;
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using System.Diagnostics;
 using System.Text;
 using System.Threading;
 using System.Linq;
-using System.Collections.Generic;
 
 namespace OmniCopy {
     internal static class Clip {
@@ -52,10 +50,7 @@ namespace OmniCopy {
                 return Encoding.Unicode.GetBytes(value + "\0");
             }
             format = 8; // CF_DIB, no BMP file header
-            using (var ms = new MemoryStream()) {
-                selection.Shot.Save(ms, ImageFormat.Bmp);
-                return ms.ToArray().Skip(14).ToArray();
-            }
+            return selection.Dib;
         }
         // Validate the sequence while holding the clipboard. A new copy always wins.
         internal static uint Put(IntPtr owner, Selection selection, Kind kind, uint? expected) {
@@ -112,7 +107,20 @@ namespace OmniCopy {
         readonly Stream input, output;
         readonly Control ui = new Control();
         readonly NotifyIcon tray = new NotifyIcon();
-        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 90 };
+        readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 1000 };
+        // Observe foreground changes only for a live Smart Paste session. The slower
+        // timer checks for clipboard replacement or timeout, and retries busy writes.
+        const uint Foreground = 3;
+        delegate void WindowEvent(IntPtr hook, uint kind, IntPtr window, int obj, int child, uint thread,
+                                  uint time);
+        [DllImport("user32.dll")]
+        static extern IntPtr SetWinEventHook(uint from, uint to, IntPtr module, WindowEvent callback, uint pid,
+                                             uint thread, uint flags);
+        [DllImport("user32.dll")]
+        static extern bool UnhookWinEvent(IntPtr hook);
+        readonly WindowEvent windowEvent;
+        IntPtr foregroundHook;
+        bool queued;
         Selection selection;
         uint sequence;
         IntPtr last;
@@ -127,6 +135,16 @@ namespace OmniCopy {
             menu.Items.Add("结束智能粘贴", null, (s, e) => ExitThread());
             tray.ContextMenuStrip = menu;
             tray.DoubleClick += (s, e) => ExitThread();
+            windowEvent = (hook, kind, window, obj, child, thread, time) => {
+                if (queued || window == last || ui.IsDisposed)
+                    return;
+                queued = true;
+                ui.BeginInvoke(new Action(() => {
+                    queued = false;
+                    if (!ui.IsDisposed)
+                        Tick(null, EventArgs.Empty);
+                }));
+            };
             timer.Tick += Tick;
             until = DateTime.UtcNow.AddMinutes(1);
             timer.Start();
@@ -179,12 +197,7 @@ namespace OmniCopy {
                     try {
                         Program.CleanCache(false);
                         var next = new Selection(packet, Program.Cache);
-                        try {
-                            ui.Invoke(new Action(() => Activate(next)));
-                        } catch {
-                            next.Dispose();
-                            throw;
-                        }
+                        ui.Invoke(new Action(() => Activate(next)));
                         Reply(packet.id, true, "");
                     } catch (Exception) {
                         Reply(packet.id, false, "无法处理本次选区。请缩小范围并检查剪贴板是否被其他软件占用。");
@@ -202,8 +215,6 @@ namespace OmniCopy {
             uint seq = Clip.Put(ui.Handle, next, Kind.Picture, null);
             if (seq == 0)
                 throw new IOException("剪贴板已更新。");
-            if (selection != null)
-                selection.Dispose();
             selection = next;
             sequence = seq;
             current = Kind.Picture;
@@ -211,7 +222,10 @@ namespace OmniCopy {
             until = DateTime.UtcNow.AddMinutes(10);
             tray.Text = "OmniCopy · 截图 · 双击结束";
             tray.Visible = true;
-            timer.Start();
+            if (foregroundHook == IntPtr.Zero)
+                foregroundHook = SetWinEventHook(Foreground, Foreground, IntPtr.Zero, windowEvent, 0, 0, 0);
+            timer.Interval = foregroundHook == IntPtr.Zero ? 90 : 600;
+            Tick(null, EventArgs.Empty);
         }
         void Tick(object sender, EventArgs args) {
             if (DateTime.UtcNow >= until) {
@@ -256,12 +270,12 @@ namespace OmniCopy {
             }
         }
         protected override void ExitThreadCore() {
+            if (foregroundHook != IntPtr.Zero)
+                UnhookWinEvent(foregroundHook);
             timer.Stop();
             timer.Dispose();
             tray.Visible = false;
             tray.Dispose();
-            if (selection != null)
-                selection.Dispose();
             ui.Dispose();
             base.ExitThreadCore();
         }

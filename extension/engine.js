@@ -7,6 +7,7 @@
       .slice(0, 4096);
   const unique = (values) => [...new Set(values.filter(Boolean))];
   const urlOf = (s) => {
+    if (typeof s !== 'string' || s.length > 8192 || !/^https?:/i.test(s)) return '';
     try {
       const u = new URL(s);
       return /^https?:$/.test(u.protocol) && !u.username && !u.password ? u.href : '';
@@ -163,7 +164,7 @@
             continue;
           }
           if (n.closest('button') && !n.alt && r.width < 32) continue;
-          images.push({ el: n, src: urlOf(src), name: n.alt || n.title || '', r });
+          images.push({ el: n, source: src, src: urlOf(src), name: n.alt || n.title || '', r });
         }
       }
     }
@@ -270,7 +271,7 @@
     }
     const sources = new Set();
     const distinct = images.filter((item) => {
-      const key = item.el.currentSrc || item.el.src;
+      const key = item.source;
       if (sources.has(key)) return false;
       sources.add(key);
       return true;

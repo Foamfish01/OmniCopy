@@ -1,97 +1,11 @@
 using System;
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace OmniCopy {
-    // Only the user-facing launcher can invoke the picker. The native messaging host
-    // has no command to capture a screen, register a shortcut, or launch the picker.
-    internal partial class Setup {
-        const int PickerId = 0x3421;
-        [DllImport("user32.dll")]
-        static extern bool RegisterHotKey(IntPtr window, int id, uint mods, uint key);
-        [DllImport("user32.dll")]
-        static extern bool UnregisterHotKey(IntPtr window, int id);
-
-        bool picking, registered;
-        void AddDesktopTools() {
-            var panel =
-                new Panel { Location = new Point(28, 398), Size = new Size(604, 84), BackColor = Color.White };
-            Controls.Add(panel);
-            Caption(panel, "框选桌面", 20, 9, 124, 29, 12, true, ink);
-            Caption(panel, "截图、识别文字和简单表格，可免安装使用。", 20, 43, 402, 27, 9.5f, false, muted);
-            var key = new CheckBox { Text = "启用 Ctrl + Alt + X",
-                                     Location = new Point(174, 12),
-                                     Size = new Size(225, 28),
-                                     Font = new Font(Font.FontFamily, 9.5f),
-                                     ForeColor = blue,
-                                     Cursor = Cursors.Hand };
-            panel.Controls.Add(key);
-            key.CheckedChanged += (s, e) => {
-                if (key.Checked) {
-                    registered = RegisterHotKey(Handle, PickerId, 0x4003, (uint)Keys.X);
-                    if (!registered) {
-                        key.Checked = false;
-                        status.Text = "快捷键已被占用。仍可直接点击「开始框选」。";
-                    } else
-                        status.Text = "可最小化此窗口，在任意应用中按 Ctrl + Alt + X。关闭窗口后快捷键失效。";
-                } else {
-                    ReleaseKey();
-                    status.Text = "桌面框选快捷键已关闭。";
-                }
-            };
-            ActionButton(panel, "开始框选", 432, 22, 150, StartCapture, true);
-        }
-        void ReleaseKey() {
-            if (registered)
-                UnregisterHotKey(Handle, PickerId);
-            registered = false;
-        }
-        protected override void OnHandleDestroyed(EventArgs e) {
-            ReleaseKey();
-            base.OnHandleDestroyed(e);
-        }
-        protected override void WndProc(ref Message m) {
-            if (m.Msg == 0x0312 && m.WParam.ToInt32() == PickerId && registered && Enabled) {
-                StartCapture();
-                return;
-            }
-            base.WndProc(ref m);
-        }
-        async void StartCapture() {
-            if (picking || !Enabled)
-                return;
-            picking = true;
-            var minimized = WindowState == FormWindowState.Minimized;
-            Hide();
-            try {
-                await Task.Delay(200);
-                if (IsDisposed)
-                    return;
-                using (var image = DesktopPicker.Take()) {
-                    if (image != null) {
-                        using (var result = new DesktopResult(image)) result.ShowDialog();
-                    }
-                }
-            } catch (Exception) {
-                status.Text = "无法读取这一选区。请确认桌面处于可用状态并缩小范围。";
-            } finally {
-                picking = false;
-                if (!IsDisposed) {
-                    if (minimized)
-                        WindowState = FormWindowState.Minimized;
-                    Show();
-                    if (!minimized)
-                        Activate();
-                }
-            }
-        }
-    }
-
     internal sealed class DesktopPicker : Form {
         [DllImport("user32.dll")]
         static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
@@ -99,9 +13,14 @@ namespace OmniCopy {
         Point origin;
         bool tracking;
         Rectangle region;
-        readonly Font tipFont = new Font("Microsoft YaHei UI", 11, FontStyle.Bold);
+        readonly Font tipFont = new Font("Microsoft YaHei UI", 10, FontStyle.Bold);
+        Rectangle painted, oldTip;
+        Point pointer;
+        bool hasFrame;
+        readonly float scale;
+        readonly SolidBrush glass = new SolidBrush(Color.FromArgb(241, 19, 38, 71));
         readonly SolidBrush tint = new SolidBrush(Color.FromArgb(94, 14, 23, 48));
-        readonly SolidBrush blue = new SolidBrush(Color.FromArgb(36, 73, 236));
+        readonly SolidBrush blue = new SolidBrush(Color.FromArgb(42, 102, 249));
         readonly Pen edge = new Pen(Color.FromArgb(66, 106, 255), 2);
 
         internal static Rectangle RegionFor(Point a, Point b, Rectangle bounds) {
@@ -118,13 +37,13 @@ namespace OmniCopy {
                 var bounds = SystemInformation.VirtualScreen;
                 if ((long)bounds.Width * bounds.Height > 48000000)
                     bounds = Screen.FromPoint(Cursor.Position).Bounds;
-                using (var screen = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format24bppRgb)) {
+                using (var screen = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppRgb)) {
                     using (var g = Graphics.FromImage(screen)) g.CopyFromScreen(
                         bounds.Location, Point.Empty, bounds.Size, CopyPixelOperation.SourceCopy);
                     using (var picker = new DesktopPicker(screen, bounds)) {
                         if (picker.ShowDialog() != DialogResult.OK)
                             return null;
-                        return screen.Clone(picker.region, PixelFormat.Format24bppRgb);
+                        return screen.Clone(picker.region, PixelFormat.Format32bppRgb);
                     }
                 }
             } finally {
@@ -141,7 +60,10 @@ namespace OmniCopy {
             FormBorderStyle = FormBorderStyle.None;
             Bounds = bounds;
             Cursor = Cursors.Cross;
-            DoubleBuffered = true;
+            SetStyle(ControlStyles.Opaque | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint, true);
+            pointer = new Point(Cursor.Position.X - bounds.Left, Cursor.Position.Y - bounds.Top);
+            using (var g = CreateGraphics()) scale = Math.Max(1, g.DpiX / 96f);
+            edge.Width = Math.Max(2, (int)Math.Round(scale * 1.6));
             KeyDown += (s, e) => {
                 if (e.KeyCode == Keys.Escape)
                     DialogResult = DialogResult.Cancel;
@@ -159,12 +81,17 @@ namespace OmniCopy {
                     return;
                 tracking = true;
                 Capture = true;
-                origin = e.Location;
+                origin = pointer = e.Location;
+                region = new Rectangle(origin, Size.Empty);
+                Invalidate();
             };
             MouseMove += (s, e) => {
                 if (!tracking)
                     return;
-                region = RegionFor(origin, e.Location, ClientRectangle);
+                if (pointer == e.Location)
+                    return;
+                pointer = e.Location;
+                region = RegionFor(origin, pointer, ClientRectangle);
                 Invalidate();
             };
             MouseUp += (s, e) => {
@@ -178,29 +105,75 @@ namespace OmniCopy {
                     Invalidate();
             };
         }
-        protected override void OnPaint(PaintEventArgs e) {
-            Graphics g = e.Graphics;
-            g.DrawImageUnscaled(backdrop, 0, 0);
+        // The desktop is frozen. For a fixed drag origin only two swept edge bands
+        // change, even for a selection stretching across several displays.
+        void Restore(Graphics g, Rectangle area) {
+            area.Intersect(ClientRectangle);
+            if (area.Width <= 0 || area.Height <= 0)
+                return;
+            var state = g.Save();
+            g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
+            g.DrawImage(backdrop, area, area, GraphicsUnit.Pixel);
+            g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
             if (tracking)
                 g.ExcludeClip(region);
-            g.FillRectangle(tint, ClientRectangle);
-            g.ResetClip();
-            string label = "OmniCopy    拖动框选桌面    ·    Esc 取消";
-            Point pos = PointToClient(Cursor.Position);
+            g.FillRectangle(tint, area);
+            g.Restore(state);
+        }
+
+        protected override void OnPaint(PaintEventArgs e) {
+            Graphics g = e.Graphics;
+            var size = tracking ? region.Width + " × " + region.Height + " px" : "拖动框选   ·   Esc 取消";
+            int w = (int)((tracking ? 156 : 202) * scale), h = (int)(36 * scale);
+            int x = Math.Max(0, Math.Min(pointer.X + (int)(14 * scale), Width - w));
+            int y = pointer.Y + h + 25 > Height ? pointer.Y - h - 16 : pointer.Y + 20;
+            var tip = new Rectangle(x, Math.Max(0, y), w, h);
+            if (!tracking || !hasFrame || painted == region || painted.IsEmpty || region.IsEmpty) {
+                Restore(g, e.ClipRectangle);
+            } else {
+                var union
+                = Rectangle.Union(painted, region);
+                int pad = (int)(6 * scale);
+                int a = painted.Left == origin.X ? painted.Right : painted.Left;
+                int b = region.Left == origin.X ? region.Right : region.Left;
+                int c = painted.Top == origin.Y ? painted.Bottom : painted.Top;
+                int d = region.Top == origin.Y ? region.Bottom : region.Top;
+                // A reversal can turn an old moving edge into a fixed edge.
+                Restore(g, Rectangle.FromLTRB(Math.Min(a, b) - pad, union.Top - pad, Math.Max(a, b) + pad,
+                                              union.Bottom + pad));
+                Restore(g, Rectangle.FromLTRB(union.Left - pad, Math.Min(c, d) - pad, union.Right + pad,
+                                              Math.Max(c, d) + pad));
+                Restore(g, oldTip);
+                Restore(g, tip);
+            }
             if (tracking) {
                 g.DrawRectangle(edge, region);
-                label = region.Width + " × " + region.Height + " px";
+                int radius = (int)Math.Ceiling(3 * scale);
+                foreach (int px in new[] { region.Left, region.Right })
+                    foreach (int py in new[] { region.Top, region.Bottom }) {
+                        g.FillEllipse(Brushes.White, px - radius - 1, py - radius - 1, radius * 2 + 2,
+                                      radius * 2 + 2);
+                        g.FillEllipse(blue, px - radius, py - radius, radius * 2, radius * 2);
+                    }
             }
-            Size text = TextRenderer.MeasureText(label, tipFont);
-            int x = Math.Max(0, Math.Min(pos.X + 14, Width - text.Width - 28));
-            int y = pos.Y + text.Height + 42 > Height ? pos.Y - text.Height - 32 : pos.Y + 20;
-            var tip = new Rectangle(x, y, text.Width + 24, text.Height + 14);
-            g.FillRectangle(blue, tip);
-            TextRenderer.DrawText(g, label, tipFont, tip, Color.White,
-                                  TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            int diameter = h - 2;
+            using (var capsule = new System.Drawing.Drawing2D.GraphicsPath()) {
+                capsule.AddArc(tip.X + 1, tip.Y + 1, diameter, diameter, 90, 180);
+                capsule.AddArc(tip.Right - diameter - 1, tip.Y + 1, diameter, diameter, 270, 180);
+                capsule.CloseFigure();
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.FillPath(glass, capsule);
+            }
+            TextRenderer.DrawText(g, size, tipFont, tip, Color.White,
+                                  TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                                      TextFormatFlags.NoPadding);
+            oldTip = tip;
+            painted = region;
+            hasFrame = tracking;
         }
         protected override void Dispose(bool disposing) {
-            if (disposing) {
+            if (disposing && !IsDisposed) {
+                glass.Dispose();
                 tint.Dispose();
                 blue.Dispose();
                 edge.Dispose();

@@ -65,18 +65,16 @@ internal class NativeTests {
             Assert(picker.ShowDialog() == DialogResult.OK,
                    "Desktop picker drag and release on synthetic image");
         }
-        using (var bitmap = new Bitmap(400, 200)) using (var view = new DesktopResult(bitmap)) {
+        using (var bitmap = new Bitmap(400, 200)) {
+            var view = new DesktopResult(bitmap);
             var example = new Reading("x 42", new[] { new[] { "x", "42" }, new[] { "y", "50" } });
             view.Apply(example);
-            var grid = view.Controls.OfType<DataGridView>().Single();
-            grid[1, 0].Value = "100";
-            var copy = view.Controls.OfType<Button>().Single(button => button.Text == "复制表格");
-            // Call the control action locally without sending input to another process.
-            typeof(Control)
-                .GetMethod("OnClick",
-                           System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .Invoke(copy, new object[] { EventArgs.Empty });
+            var grid = view.Get<System.Windows.Controls.DataGrid>("Cells");
+            ((System.Data.DataView)grid.ItemsSource) [0][1] = "100";
+            var copy = view.Get<System.Windows.Controls.Button>("Copy");
+            copy.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
             Assert(Clipboard.GetText() == "x\t100\r\ny\t50", "Desktop table correction and clipboard copy");
+            view.Window.Close();
         }
     }
     static void CheckLayout() {
@@ -97,15 +95,23 @@ internal class NativeTests {
                     new OcrLayout.Word("A", 0, 30, 10, 14), new OcrLayout.Word("line", 14, 30, 32, 14) });
         Assert(prose == null, "No grid for prose");
     }
-    static void RenderUI(Form form, string name) {
-        using (var surface =
-                   new Panel { Size = form.ClientSize, BackColor = form.BackColor, Font = form.Font }) {
-            surface.Controls.AddRange(form.Controls.Cast<Control>().ToArray());
-            surface.CreateControl();
-            using (var bitmap = new Bitmap(surface.Width, surface.Height)) {
-                surface.DrawToBitmap(bitmap, new Rectangle(0, 0, surface.Width, surface.Height));
-                bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name), ImageFormat.Png);
-            }
+    static void RenderUI(Shell shell, string name) {
+        var root = shell.Root;
+        shell.Window.Content = null;
+        int w = (int)shell.Window.Width, h = (int)shell.Window.Height;
+        root.Measure(new System.Windows.Size(w, h));
+        root.Arrange(new System.Windows.Rect(0, 0, w, h));
+        root.UpdateLayout();
+        foreach (var scale in new[] { 1.0, 1.5, 2.0 }) {
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)(w * scale), (int)(h * scale), 96 * scale, 96 * scale,
+                System.Windows.Media.PixelFormats.Pbgra32);
+            bitmap.Render(root);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            string file = name + (scale == 1 ? "" : "-" + (int)(100 * scale)) + ".png";
+            using (var stream = File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, file)))
+                png.Save(stream);
         }
     }
     [STAThread]
@@ -118,7 +124,11 @@ internal class NativeTests {
         try {
             if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER") == "yes") {
                 Application.EnableVisualStyles();
-                using (var form = new Setup()) RenderUI(form, "setup.png");
+                var home = new Setup();
+                RenderUI(home, "setup");
+                home.OpenBrowser(true);
+                RenderUI(home, "install");
+                home.Window.Close();
             }
             CheckLayout();
             if (hosted) {
@@ -144,7 +154,9 @@ internal class NativeTests {
                         sampleImage)) using (var encoded =
                                                  new MemoryStream()) using (var typeface =
                                                                                 new Font("Microsoft YaHei UI",
-                                                                                         28)) {
+                                                                                         37.333334f,
+                                                                                         FontStyle.Regular,
+                                                                                         GraphicsUnit.Pixel)) {
                     pen.Clear(Color.White);
                     pen.DrawString("OmniCopy 2026", typeface, Brushes.Black, 12, 4);
                     pen.DrawString("测试文字识别", typeface, Brushes.Black, 12, 64);
@@ -155,7 +167,8 @@ internal class NativeTests {
                     Console.WriteLine("Recognized: " + task.Result);
                     Assert(task.Result.Contains("2026"), "OCR digits");
                     Assert(task.Result.Contains("文字识别"), "OCR Chinese");
-                    using (var label = new Font("Microsoft YaHei UI", 19)) {
+                    using (var label = new Font("Microsoft YaHei UI", 25.333334f, FontStyle.Regular,
+                                                GraphicsUnit.Pixel)) {
                         pen.Clear(Color.White);
                         for (int i = 0; i < 3; i++) {
                             pen.DrawString(new[] { "项目", "海报", "画册" }[i], label, Brushes.Black, 38,
@@ -180,9 +193,11 @@ internal class NativeTests {
                                    reading.Rows[2][2] == "39",
                                "Real local OCR 3x3 alignment");
                         if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER") == "yes") {
-                            using (var form = new DesktopResult(sampleImage)) {
+                            {
+                                var form = new DesktopResult(sampleImage);
                                 form.Apply(reading);
-                                RenderUI(form, "desktop.png");
+                                RenderUI(form, "desktop");
+                                form.Window.Close();
                             }
                         }
                     }
@@ -223,12 +238,15 @@ internal class NativeTests {
                                        names = new[] { "01-海报.png", "../other.png" },
                                        rows = new[] { new[] { "书名", "价格" }, new[] { "蓝色", "8" } } };
             string json = Program.Json().Serialize(payload);
-            using (var s = new Selection(Program.Json().Deserialize<Packet>(json), cache)) {
+            {
+                var s = new Selection(Program.Json().Deserialize<Packet>(json), cache);
                 Assert(s.Files[0].EndsWith("-01-海报.png") &&
                            Path.GetDirectoryName(s.Files[1]) == Path.GetDirectoryName(s.Files[0]),
                        "Descriptive filenames stay in the cache");
                 uint fmt;
                 var bits = Clip.Pack(s, Kind.Picture, out fmt);
+                Assert(object.ReferenceEquals(bits, Clip.Pack(s, Kind.Picture, out fmt)),
+                       "Reuse bitmap on app switch");
                 Assert(fmt == 8 && BitConverter.ToInt32(bits, 4) == 8, "CF_DIB width");
                 var files = Clip.Pack(s, Kind.Files, out fmt);
                 Assert(fmt == 15 && files[16] == 1 && File.Exists(s.Files[0]) &&
@@ -242,13 +260,14 @@ internal class NativeTests {
                     Console.WriteLine("SKIP - private station unavailable. No clipboard access.");
             }
             payload.images = new string[0];
-            using (var s = new Selection(payload, cache)) {
+            {
+                var s = new Selection(payload, cache);
                 Assert(s.Files.Count == 1, "Picture fallback");
             }
             payload.shot = "bad";
             rejected = false;
             try {
-                using (var s = new Selection(payload, cache)) {}
+                new Selection(payload, cache);
             } catch (InvalidDataException) {
                 rejected = true;
             }

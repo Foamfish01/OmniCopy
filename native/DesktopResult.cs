@@ -1,212 +1,160 @@
 using System;
-using System.Drawing;
-using System.Drawing.Imaging;
+using System.Data;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using System.Windows.Forms;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Bitmap = System.Drawing.Bitmap;
+using Drawing = System.Drawing.Imaging;
 
 namespace OmniCopy {
-    internal sealed class DesktopResult : Form {
-        readonly Bitmap shot;
-        readonly Color ink = Color.FromArgb(16, 25, 54), blue = Color.FromArgb(36, 73, 236);
-        readonly Color quiet = Color.FromArgb(82, 96, 122), tint = Color.FromArgb(233, 239, 255);
-        readonly Label note;
-        readonly ComboBox languages;
+    internal sealed class DesktopResult : Shell {
+        readonly BitmapSource image;
         readonly TextBox editor;
-        readonly Button detect, copyText, copyGrid, toggle;
-        readonly DataGridView grid;
-        bool tableActive;
-        internal DesktopResult(Bitmap image) {
-            shot = image;
-            Text = "OmniCopy  ·  桌面框选";
-            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            AutoScaleMode = AutoScaleMode.Dpi;
-            AutoScaleDimensions = new SizeF(96, 96);
-            AutoScroll = true;
-            Font = new Font("Microsoft YaHei UI", 10);
-            BackColor = Color.FromArgb(247, 249, 253);
-            ForeColor = ink;
-            StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(740, 580);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            MaximizeBox = false;
-            KeyPreview = true;
-            KeyDown += (s, e) => {
-                if (e.KeyCode == Keys.Escape && !grid.IsCurrentCellInEditMode)
-                    Close();
+        readonly DataGrid grid;
+        DataTable table;
+        bool showTable;
+
+        internal DesktopResult(Bitmap source) : base(true) {
+            var rect = new System.Drawing.Rectangle(0, 0, source.Width, source.Height);
+            var bits =
+                source.LockBits(rect, Drawing.ImageLockMode.ReadOnly, Drawing.PixelFormat.Format32bppRgb);
+            try {
+                image = BitmapSource.Create(rect.Width, rect.Height, 96, 96, PixelFormats.Bgr32, null,
+                                            bits.Scan0, bits.Stride * rect.Height, bits.Stride);
+                image.Freeze();
+            } finally {
+                source.UnlockBits(bits);
+            }
+
+            Get<Image>("Shot").Source = image;
+            Get<TextBlock>("Subtitle").Text = image.PixelWidth + " × " + image.PixelHeight + " px";
+            editor = Get<TextBox>("Editor");
+            grid = Get<DataGrid>("Cells");
+            grid.AutoGeneratingColumn += (s, e) => {
+                var col = e.Column as DataGridTextColumn;
+                if (col == null)
+                    return;
+                col.Width =
+                    new DataGridLength(Math.Max(95, Math.Floor((Window.Width - 72) / table.Columns.Count)));
+                var style = new Style(typeof(TextBlock));
+                style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(10, 0, 6, 0)));
+                style.Setters.Add(
+                    new Setter(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center));
+                style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
+                col.ElementStyle = style;
             };
-            Controls.Add(new PictureBox { Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom,
-                                          Location = new Point(24, 22), Size = new Size(32, 32) });
-            Controls.Add(new Label { Text = "OmniCopy", Font = new Font("Segoe UI", 16, FontStyle.Bold),
-                                     Location = new Point(62, 20), Size = new Size(144, 38) });
-            Controls.Add(new Label { Text = shot.Width + " × " + shot.Height + " px", ForeColor = quiet,
-                                     Location = new Point(222, 29), Size = new Size(176, 25) });
-            MakeButton("保存 PNG", 470, 18, 114, SaveShot, false);
-            MakeButton("复制截图", 594, 18, 122, () => {
-                Clipboard.SetImage(shot);
-                note.Text = "截图已复制。";
-            }, true);
-            Controls.Add(new PictureBox { Image = shot, BackColor = Color.White,
-                                          SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(24, 74),
-                                          Size = new Size(692, 185) });
-            Controls.Add(new Label { Text = "本机文字识别",
-                                     Font = new Font(Font.FontFamily, 11, FontStyle.Bold),
-                                     Location = new Point(24, 287), Size = new Size(155, 30) });
-            toggle = MakeButton("预览表格", 194, 275, 125, () => SwitchMode(!tableActive), false);
-            toggle.Visible = false;
-            languages = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList,
-                                       Location = new Point(442, 280), Size = new Size(142, 38) };
-            languages.Items.AddRange(new object[] { "系统语言", "中文", "英文" });
-            languages.SelectedIndex = 0;
-            Controls.Add(languages);
-            detect = MakeButton("重新识别", 594, 275, 122, ReadImage, false);
-            editor = new TextBox { Multiline = true,
-                                   AcceptsReturn = true,
-                                   AcceptsTab = true,
-                                   ScrollBars = ScrollBars.Vertical,
-                                   BorderStyle = BorderStyle.FixedSingle,
-                                   ForeColor = ink,
-                                   Location = new Point(24, 330),
-                                   Size = new Size(692, 161),
-                                   BackColor = Color.White,
-                                   Font = new Font(Font.FontFamily, 11),
-                                   MaxLength = 100000 };
-            Controls.Add(editor);
-            grid = new DataGridView { Location = editor.Location,
-                                      Size = editor.Size,
-                                      BackgroundColor = Color.White,
-                                      BorderStyle = BorderStyle.None,
-                                      RowHeadersVisible = false,
-                                      Visible = false,
-                                      AllowUserToAddRows = false,
-                                      AllowUserToResizeRows = false,
-                                      AllowUserToDeleteRows = false,
-                                      AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-                                      GridColor = Color.FromArgb(220, 227, 243),
-                                      EnableHeadersVisualStyles = false,
-                                      ColumnHeadersHeightSizeMode =
-                                          DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
-                                      ColumnHeadersHeight = 30 };
-            grid.RowTemplate.Height = 30;
-            grid.ColumnHeadersDefaultCellStyle.BackColor = tint;
-            grid.ColumnHeadersDefaultCellStyle.ForeColor = blue;
-            grid.DefaultCellStyle.SelectionBackColor = blue;
-            grid.DefaultCellStyle.SelectionForeColor = Color.White;
-            Controls.Add(grid);
-            note = new Label { Text = "正在本机识别…", ForeColor = quiet, Location = new Point(24, 508),
-                               Size = new Size(404, 58), Font = new Font(Font.FontFamily, 9.5f) };
-            Controls.Add(note);
-            copyGrid = MakeButton("复制表格", 458, 510, 126, CopyTable, false);
-            copyGrid.Visible = false;
-            copyText = MakeButton("复制文字", 594, 510, 122, () => {
-                if (editor.TextLength == 0) {
-                    note.Text = "没有可复制的文字。";
+            Window.KeyDown += (s, e) => {
+                if (e.Key == Key.Escape && !e.Handled)
+                    Window.Close();
+            };
+            Bind("CopyShot", () => {
+                Clipboard.SetImage(image);
+                Notify("截图已复制");
+            });
+            Bind("Save", () => {
+                var picker = new Microsoft.Win32.SaveFileDialog {
+                    Filter = "PNG 图片|*.png",
+                    FileName = "OmniCopy-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png"
+                };
+                if (picker.ShowDialog(Window) != true)
+                    return;
+                using (var stream = File.Create(picker.FileName)) Encode(stream);
+                Notify("图片已保存");
+            });
+            Bind("Read", ReadImage);
+            Bind("TextView", () => SwitchMode(false));
+            Bind("TableView", () => SwitchMode(true));
+            Bind("Copy", () => {
+                var value = CopyValue();
+                if (string.IsNullOrWhiteSpace(value)) {
+                    Notify("请先识别或输入文字。");
                     return;
                 }
-                Clipboard.SetText(editor.Text);
-                note.Text = "文字已复制。";
-            }, true);
-            Shown += (s, e) => ReadImage();
+                Clipboard.SetText(value);
+                Notify(showTable ? "已复制，可粘贴到 Excel" : "文字已复制");
+            });
+            Window.ContentRendered += (s, e) => ReadImage();
         }
-        Button MakeButton(string text, int left, int top, int width, Action action, bool primary) {
-            var button = new Button { Text = text,
-                                      Cursor = Cursors.Hand,
-                                      FlatStyle = FlatStyle.Flat,
-                                      Location = new Point(left, top),
-                                      Size = new Size(width, 40),
-                                      BackColor = primary ? blue : tint,
-                                      ForeColor = primary ? Color.White : blue,
-                                      Font = new Font(Font.FontFamily, 9.5f, FontStyle.Bold) };
-            button.FlatAppearance.BorderSize = 0;
-            button.Click += (s, e) => {
-                try {
-                    action();
-                } catch (Exception ex) {
-                    note.Text = "操作未完成。" + ex.Message;
-                }
-            };
-            Controls.Add(button);
-            return button;
+        void Encode(Stream output) {
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(image));
+            png.Save(output);
         }
-        void SaveShot() {
-            using (var dialog =
-                       new SaveFileDialog { Filter = "PNG 图片|*.png",
-                                            FileName = "OmniCopy-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") +
-                                                       ".png" }) {
-                if (dialog.ShowDialog(this) == DialogResult.OK) {
-                    shot.Save(dialog.FileName, ImageFormat.Png);
-                    note.Text = "已保存 PNG。";
-                }
+        internal string CopyValue() {
+            if (!showTable)
+                return editor.Text;
+            grid.CommitEdit(DataGridEditingUnit.Cell, true);
+            grid.CommitEdit(DataGridEditingUnit.Row, true);
+            return string.Join(
+                "\r\n",
+                table.Rows.Cast<DataRow>().Select(
+                    row => string.Join("\t", row.ItemArray.Select(v => Routing.Cell(Convert.ToString(v))))));
+        }
+        void SwitchMode(bool rows) {
+            showTable = rows;
+            editor.Visibility = rows ? Visibility.Collapsed : Visibility.Visible;
+            grid.Visibility = rows ? Visibility.Visible : Visibility.Collapsed;
+            Get<Button>("Copy").Content = rows ? "复制表格" : "复制文字";
+            foreach (string name in new[] { "TextView", "TableView" }) {
+                bool chosen = (name == "TableView") == rows;
+                var button = Get<Button>(name);
+                button.Background = (Brush)Root.Resources[chosen ? "Action" : "Ice"];
+                button.Foreground = chosen ? Brushes.White : (Brush)Root.Resources["Ink"];
             }
-        }
-        void SwitchMode(bool showGrid) {
-            tableActive = showGrid;
-            editor.Visible = !showGrid;
-            grid.Visible = showGrid;
-            toggle.Text = showGrid ? "查看文字" : "预览表格";
-            copyGrid.Visible = showGrid;
-            copyText.Visible = !showGrid;
-            copyGrid.Left = copyText.Left;
-            copyGrid.Width = copyText.Width;
-            copyGrid.BackColor = blue;
-            copyGrid.ForeColor = Color.White;
-            note.Text = showGrid ? "已根据文字位置推测行列，请双击单元格校对。"
-                                 : "可直接修改识别结果。重新识别会替换当前内容。";
-        }
-        void CopyTable() {
-            grid.EndEdit();
-            var values = grid.Rows.Cast<DataGridViewRow>().Select(
-                row => string.Join("\t", row.Cells.Cast<DataGridViewCell>().Select(
-                                             cell => Routing.Cell(Convert.ToString(cell.Value)))));
-            Clipboard.SetText(string.Join("\r\n", values));
-            note.Text = "已复制表格，可粘贴到电子表格中。";
+            Reveal(rows ? (FrameworkElement)grid : editor);
         }
         internal void Apply(Reading result) {
             editor.Text = result.Text.Replace("\n", "\r\n");
-            grid.Columns.Clear();
-            toggle.Visible = result.Rows != null;
+            table = null;
             if (result.Rows != null) {
+                table = new DataTable();
                 for (int i = 0; i < result.Rows[0].Length; i++)
-                    grid.Columns.Add(
-                        new DataGridViewTextBoxColumn { HeaderText = "列 " + (i + 1), MinimumWidth = 100,
-                                                        SortMode = DataGridViewColumnSortMode.NotSortable });
+                    table.Columns.Add("列 " + (i + 1));
                 foreach (var row in result.Rows)
-                    grid.Rows.Add(row.Cast<object>().ToArray());
+                    table.Rows.Add(row);
             }
-            SwitchMode(result.Rows != null);
-            if (editor.TextLength == 0)
-                note.Text = "未识别到文字。可换一种语言重试，或直接复制截图。";
+            grid.ItemsSource = table == null ? null : table.DefaultView;
+            Get<Button>("TableView").Visibility = table == null ? Visibility.Collapsed : Visibility.Visible;
+            SwitchMode(table != null);
+            if (table != null)
+                Get<TextBlock>("Subtitle").Text = "识别表格  ·  双击单元格校对";
+            else
+                Get<TextBlock>("Subtitle").Text = "本机识别  ·  可直接编辑";
+            if (editor.Text.Length == 0)
+                Notify("未识别到文字。可切换语言后再试。");
         }
         async void ReadImage() {
-            if (!detect.Enabled)
+            var read = Get<Button>("Read");
+            if (!read.IsEnabled || closed)
                 return;
-            detect.Enabled = copyText.Enabled = languages.Enabled = toggle.Enabled = copyGrid.Enabled = false;
-            editor.ReadOnly = grid.ReadOnly = true;
-            note.Text = "正在本机识别…";
-            string lang = new[] { "", "zh", "en" }[languages.SelectedIndex];
+            var language = Get<ComboBox>("Language");
+            string code = new[] { "", "zh", "en" }[language.SelectedIndex];
+            read.IsEnabled = language.IsEnabled = Get<Button>("Copy").IsEnabled = false;
+            grid.IsReadOnly = editor.IsReadOnly = true;
+            read.Content = "识别中…";
             try {
-                // Keep the copy on the worker independent from the preview's lifetime.
-                var clone = new Bitmap(shot);
                 var result = await Task.Run(() => {
-                    using (clone) using (var data = new MemoryStream()) {
-                        clone.Save(data, ImageFormat.Png);
-                        return Recognition.Analyze(data.ToArray(), lang);
+                    using (var data = new MemoryStream()) {
+                        Encode(data);
+                        return Recognition.Analyze(data.ToArray(), code);
                     }
                 });
-                if (!IsDisposed)
+                if (!closed)
                     Apply(result);
-            } catch (NotSupportedException e) {
-                if (!IsDisposed)
-                    note.Text = e.Message;
+            } catch (NotSupportedException ex) {
+                Notify(ex.Message);
             } catch (Exception) {
-                if (!IsDisposed)
-                    note.Text = "本机识别失败，请检查语言组件或缩小选区。";
+                Notify("识别失败，请检查 Windows OCR 语言组件或缩小选区。");
             } finally {
-                if (!IsDisposed) {
-                    detect.Enabled = copyText.Enabled = languages.Enabled = toggle.Enabled = copyGrid.Enabled =
-                        true;
-                    editor.ReadOnly = grid.ReadOnly = false;
+                if (!closed) {
+                    read.Content = "重新识别";
+                    read.IsEnabled = language.IsEnabled = Get<Button>("Copy").IsEnabled = true;
+                    grid.IsReadOnly = editor.IsReadOnly = false;
                 }
             }
         }
