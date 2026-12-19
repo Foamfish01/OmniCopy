@@ -100,6 +100,19 @@ async function main(){
   const t=await call('inspect',await p.locator('#text').boundingBox());
   assert.equal(t.text,'Only text');
   console.log('Native table, CSV formula escaping, text-only fallback OK');
+  if(process.env.GITHUB_ACTIONS==='true' && process.env.RUNNER_ENVIRONMENT==='github-hosted' && process.env.OMNICOPY_DISPOSABLE_CLIPBOARD==='yes'){
+    await call('click','表格');
+    await call('click','复制表格');
+    await p.waitForTimeout(500);
+    assert.match(await call('read','.status'),/已复制/);
+    await call('click','智能粘贴');
+    for(let i=0;i<50;i++){
+      if((await call('read','.status')).includes('已就绪'))break;
+      await p.waitForTimeout(140);
+    }
+    assert.match(await call('read','.status'),/已就绪/);
+    console.log('Chrome extension to installed native messaging host: passed');
+  }
   await call('click','重选');
   await p.waitForTimeout(600);
   assert.equal(await call('state'),true);

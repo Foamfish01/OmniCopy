@@ -16,3 +16,13 @@ jobs:
       - name: Native messaging smoke test
         shell: pwsh
         run: node tests/pipe.cjs
+      - name: Install test browser
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright-core install chromium --no-shell
+      - name: Extension to native messaging end to end
+        shell: pwsh
+        env:
+          OMNICOPY_DISPOSABLE_CLIPBOARD: 'yes'
+        run: ./tests/hosted.ps1

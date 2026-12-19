@@ -1,0 +1,11 @@
+{
+  "name": "omnicopy-tests",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Development tests only. No runtime dependencies.",
+  "scripts": {
+    "test": "node tests/pipe.cjs && node tests/browser.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": { "playwright-core": "1.62.1" }
+}
