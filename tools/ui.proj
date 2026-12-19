@@ -1,0 +1,12 @@
+<Project ToolsVersion="4.0" DefaultTargets="Compile" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <UsingTask TaskName="Microsoft.Build.Tasks.Windows.MarkupCompilePass1" AssemblyFile="$(MSBuildToolsPath)\WPF\PresentationBuildTasks.dll" />
+  <ItemGroup>
+    <Reference Include="$(MSBuildToolsPath)\mscorlib.dll;$(MSBuildToolsPath)\System.dll;$(MSBuildToolsPath)\System.Xaml.dll;$(MSBuildToolsPath)\WPF\WindowsBase.dll;$(MSBuildToolsPath)\WPF\PresentationCore.dll;$(MSBuildToolsPath)\WPF\PresentationFramework.dll" />
+    <Page Include="..\native\Shell.xaml"><Link>Shell.xaml</Link></Page>
+  </ItemGroup>
+  <Target Name="Compile">
+    <MarkupCompilePass1 Language="C#" LanguageSourceExtension=".cs" PageMarkup="@(Page)"
+       AssemblyName="OmniCopy" OutputType="winexe" RootNamespace="OmniCopy" References="@(Reference)"
+       OutputPath="..\.temp\ui\" />
+  </Target>
+</Project>

@@ -14,7 +14,10 @@ foreach($reference in @('PresentationCore','PresentationFramework','WindowsBase'
 $common+='/r:System.Xaml.dll'
 $common+='/r:System.Data.dll'
 $common+="/win32manifest:$root\native\app.manifest"
-$common+="/resource:$root\native\Shell.xaml,OmniCopy.Shell"
+# Compile the visual tree once. Loading BAML avoids runtime XAML parsing on every launch.
+$msbuild=Join-Path (Split-Path -Parent $compiler) 'MSBuild.exe'
+& $msbuild (Join-Path $PSScriptRoot 'ui.proj') /nologo /verbosity:minimal
+if($LASTEXITCODE -ne 0){throw "WPF compilation failed: $LASTEXITCODE"}
 $common+="/resource:$root\docs\art\prism.jpg,OmniCopy.Prism"
 $metadata=Join-Path $env:WINDIR 'System32\WinMetadata'
 foreach($part in @('Foundation','Media','Globalization','Storage','Graphics')){
@@ -26,14 +29,17 @@ $common+='/r:System.Runtime.WindowsRuntime.dll'
 $common+='/r:System.Runtime.InteropServices.WindowsRuntime.dll'
 $font=Join-Path $root 'extension/MiSans-Medium.ttf'
 if(-not (Test-Path -LiteralPath $font)){throw 'Prepare MiSans first. See CONTRIBUTING.md.'}
-$fontResource=Join-Path $root '.temp/fonts/MiSans.resources'
+$fontResource=Join-Path $root '.temp/ui/OmniCopy.resources'
 $writer=[System.Resources.ResourceWriter]::new($fontResource)
 $inputFont=[IO.File]::OpenRead($font)
+$markup=[IO.File]::OpenRead((Join-Path $root '.temp/ui/Shell.baml'))
 try{
     $writer.AddResource('fonts/misans-medium.ttf',$inputFont)
+    $writer.AddResource('shell.baml',$markup)
     $writer.Generate()
 }finally{
     $writer.Dispose()
+    $markup.Dispose()
     $inputFont.Dispose()
 }
 $addon=Join-Path $root 'extension'

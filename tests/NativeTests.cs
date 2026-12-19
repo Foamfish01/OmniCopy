@@ -106,7 +106,21 @@ internal class NativeTests {
                                               new Point(439, 210), new Point(550, 175) }) {
                     set("pointer", point);
                     set("region", DesktopPicker.RegionFor(origin, point, bounds));
+                    if ((bool)typeof(DesktopPicker).GetField("hasFrame", flags).GetValue(picker)) {
+                        var edges = new object[] { null, null };
+                        typeof(DesktopPicker).GetMethod("SweptEdges", flags).Invoke(picker, edges);
+                        actual.SetClip((Rectangle)edges[0]);
+                        actual.SetClip((Rectangle)edges[1], System.Drawing.Drawing2D.CombineMode.Union);
+                        actual.SetClip(
+                            (Rectangle) typeof(DesktopPicker).GetField("oldTip", flags).GetValue(picker),
+                            System.Drawing.Drawing2D.CombineMode.Union);
+                        actual.SetClip((Rectangle) typeof(DesktopPicker)
+                                           .GetMethod("TipBounds", flags)
+                                           .Invoke(picker, null),
+                                       System.Drawing.Drawing2D.CombineMode.Union);
+                    }
                     paint.Invoke(picker, new object[] { new PaintEventArgs(actual, bounds) });
+                    actual.ResetClip();
                     set("hasFrame", false);
                     paint.Invoke(picker, new object[] { new PaintEventArgs(expected, bounds) });
                     using (var a = new MemoryStream()) using (var b = new MemoryStream()) {
@@ -136,6 +150,12 @@ internal class NativeTests {
         Assert(grid != null && grid.Length == 3 && grid[2][0] == "Black tea" && grid[2][1] == "" &&
                    grid[2][2] == "$5",
                "OCR grid with empty cell");
+        var original = new Reading("a", new[] { new[] { "item", "" }, new[] { "milk", "2" } });
+        var filled = new Reading("b", new[] { new[] { "item", "count" }, new[] { "milk", "2" } });
+        var conflict = new Reading("c", new[] { new[] { "item", "count" }, new[] { "milk", "3" } });
+        Assert(Recognition.PreferComplete(original, filled) == filled &&
+                   Recognition.PreferComplete(original, conflict) == original,
+               "Accept only compatible OCR recovery");
         var prose = OcrLayout.Detect(
             new[] { new OcrLayout.Word("Some", 0, 0, 44, 14), new OcrLayout.Word("words", 50, 0, 52, 14),
                     new OcrLayout.Word("A", 0, 30, 10, 14), new OcrLayout.Word("line", 14, 30, 32, 14) });
@@ -224,50 +244,66 @@ internal class NativeTests {
                     Console.WriteLine("Recognized: " + task.Result);
                     Assert(task.Result.Contains("2026"), "OCR digits");
                     Assert(task.Result.Contains("文字识别"), "OCR Chinese");
-                    using (var label =
-                               new Font("Microsoft YaHei UI", 26f, FontStyle.Regular, GraphicsUnit.Pixel)) {
+                }
+                foreach (int dpiScale in new[] { 1, 2 }) {
+                    using (var sampleImage = new Bitmap(560 * dpiScale, 170 * dpiScale)) {
+                        using (var pen = Graphics.FromImage(sampleImage)) using (
+                            var label =
+                                new Font("Microsoft YaHei UI", 26f, FontStyle.Regular, GraphicsUnit.Pixel)) {
 
-                        pen.Clear(Color.White);
-                        for (int i = 0; i < 3; i++) {
-                            pen.DrawString(new[] { "商品名称", "艺术海报", "摄影画册" }[i], label,
-                                           Brushes.Black, 38, 10 + i * 51);
-                            pen.DrawString(new[] { "订购数量", "25", "50" }[i], label, Brushes.Black, 233,
-                                           10 + i * 51);
-                            pen.DrawString(new[] { "商品单价", "12", "39" }[i], label, Brushes.Black, 428,
-                                           10 + i * 51);
+                            pen.ScaleTransform(dpiScale, dpiScale);
+                            pen.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                            pen.Clear(Color.White);
+                            for (int i = 0; i < 3; i++) {
+                                pen.DrawString(new[] { "商品名称", "艺术海报", "摄影画册" }[i], label,
+                                               Brushes.Black, 38, 10 + i * 51);
+                                pen.DrawString(new[] { "订购数量", "25", "50" }[i], label, Brushes.Black, 233,
+                                               10 + i * 51);
+                                pen.DrawString(new[] { "商品单价", "12", "39" }[i], label, Brushes.Black, 428,
+                                               10 + i * 51);
+                            }
                         }
-                    }
-                    using (var img = new MemoryStream()) {
-                        sampleImage.Save(img, ImageFormat.Png);
-                        var reading =
-                            System.Threading.Tasks.Task.Run(() => Recognition.Analyze(img.ToArray(), "zh"))
-                                .Result;
-                        Console.WriteLine(reading.Text);
-                        Console.WriteLine(
-                            reading.Rows == null
-                                ? "No grid"
-                                : string.Join(" / ", reading.Rows.Select(row => string.Join(",", row))));
-                        Assert(reading.Rows != null && reading.Rows.Length == 3 &&
-                                   reading.Rows.All(row => row.Length == 3) &&
-                                   reading.Rows[0][1] == "订购数量" && reading.Rows[1][2] == "12" &&
-                                   reading.Rows[1][1] == "25" && reading.Rows[2][2] == "39",
-                               "Real local OCR 3x3 alignment");
-                        if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER") == "yes") {
-                            {
-                                var form = new DesktopResult(sampleImage);
-                                form.Apply(reading);
-                                RenderUI(form, "desktop");
-                                form.Zoom(true);
-                                Assert(form.Get<System.Windows.Controls.Image>("Shot").Width ==
-                                           sampleImage.Width,
-                                       "Pixel preview");
-                                form.Zoom(false);
-                                Assert(double.IsNaN(form.Get<System.Windows.Controls.Image>("Shot").Width),
-                                       "Fit preview");
-                                Assert(form.CopyValue().Contains("25\t12") &&
-                                           form.CopyValue(true).Contains("\"25\",\"12\""),
-                                       "Edited table export");
-                                form.Window.Close();
+                        using (var img = new MemoryStream()) {
+                            sampleImage.Save(img, ImageFormat.Png);
+                            var reading =
+                                System.Threading.Tasks.Task.Run(() => Recognition.Analyze(img.ToArray(), "zh"))
+                                    .Result;
+                            Console.WriteLine(reading.Text);
+                            Console.WriteLine(
+                                reading.Rows == null
+                                    ? "No grid"
+                                    : string.Join(" / ", reading.Rows.Select(row => string.Join(",", row))));
+                            Assert(reading.Rows != null && reading.Rows.Length == 3 &&
+                                       reading.Rows.All(row => row.Length == 3) &&
+                                       reading.Rows[0][1] == "订购数量" && reading.Rows[1][2] == "12" &&
+                                       reading.Rows[1][1] == "25" && reading.Rows[2][2] == "39",
+                                   "Real local OCR 3x3 alignment");
+                            if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER") == "yes") {
+                                {
+                                    var form = new DesktopResult(sampleImage);
+                                    var shot = form.Get<System.Windows.Controls.Image>("Shot");
+                                    var sourceBitmap = (System.Windows.Media.Imaging.BitmapSource)shot.Source;
+                                    var raw = System.Threading.Tasks.Task
+                                                  .Run(() => Recognition.ReadDesktop(sourceBitmap, "zh"))
+                                                  .Result;
+                                    Assert(raw.Rows != null && raw.Rows.SelectMany(r => r).SequenceEqual(
+                                                                   reading.Rows.SelectMany(r => r)),
+                                           "Raw pixel OCR matches PNG");
+                                    form.Apply(raw);
+                                    if (dpiScale == 2)
+                                        RenderUI(form, "desktop");
+                                    form.Zoom(true);
+                                    Assert(form.Get<System.Windows.Controls.Image>("Shot").Width ==
+                                               sampleImage.Width,
+                                           "Pixel preview");
+                                    form.Zoom(false);
+                                    Assert(double.IsNaN(form.Get<System.Windows.Controls.Image>("Shot").Width),
+                                           "Fit preview");
+                                    Assert(form.CopyValue().Contains("25\t12") &&
+                                               form.CopyValue(true).Contains("\"25\",\"12\""),
+                                           "Edited table export");
+                                    form.Window.Close();
+                                }
                             }
                         }
                     }

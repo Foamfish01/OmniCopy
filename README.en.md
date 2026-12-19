@@ -30,7 +30,7 @@ This public beta is distributed as an unpacked extension and an unsigned Windows
 
 Smart Paste replaces your clipboard. A new copy, a double-click on the tray icon, browser disconnection or a ten-minute timeout ends the session. Paste support depends on how each application handles the clipboard. Browser-based spreadsheets should use the panel's direct table copy.
 
-**Desktop capture**. Run the EXE and click **开始框选**. No installation is required for this mode. Enable the optional **Ctrl + Alt + X** shortcut while the launcher is open. Crop any normally capturable window, save or copy the image, and edit recognized text or simple aligned tables. Recognition uses the Windows OCR language components. Check prices, columns and multilingual text before sharing.
+**Desktop capture**. Run the EXE and click **开始框选**. No installation is required for this mode. Enable the optional **Ctrl + Alt + X** shortcut while the launcher is open. Click a preview to inspect the original pixels. Save PNG with Ctrl + S, copy a screenshot with Ctrl + Shift + C, or copy edited text and aligned tables with Ctrl + Enter. Text and tables can also be exported as TXT and CSV. Recognition uses the Windows OCR language components. Check prices, columns and multilingual text before sharing.
 
 ## Local data and limitations
 

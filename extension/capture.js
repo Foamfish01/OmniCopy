@@ -21,19 +21,19 @@
 :host{color-scheme:light}
 *{box-sizing:border-box}
 .mask,.backdrop,.tip,.done{
-  --ink:#102849;--dim:#465f7d;--line:#58769e2e;--paper:#fbfdff;--well:#f8fbffd9;
+  --ink:#102849;--dim:#334d6d;--line:#58769e2e;--paper:#fbfdff;--well:#f8fbffd9;
   --blue:#1459df;--ice:#ffffffa3;--focus:#2471ff;--edge:#ffffffeb;--green:#057355;--bad:#a32840;
-  --glass:linear-gradient(142deg,#f7fcfff2,#e4f3ffca 46%,#d0e4ffc9 82%,#f4feffe2);
-  --solid:linear-gradient(144deg,#faffff,#dceeff 50%,#cfdeff 85%,#eefbff);
+  --glass:linear-gradient(137deg,#fbfeffdf,#ecfaffb0 42%,#e0eaff99 75%,#f4feffd1);
+  --solid:radial-gradient(ellipse at 10% 90%,#e5fdff,transparent 54%),radial-gradient(ellipse at 93% 10%,#e8e5ff,transparent 43%),linear-gradient(146deg,#f4fbff,#c2e4ff 72%,#e6f4ff);
   font:14px/1.5 OmniCopyMi,"MiSans","Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:normal;text-align:left;direction:ltr;color:var(--ink)
 }
 button,a,input,textarea,select{font:inherit;color:inherit;letter-spacing:0}
-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--edge);border-radius:15px;
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--edge);border-radius:23px;
   padding:10px 15px;cursor:pointer;background:var(--ice);font-weight:550;white-space:nowrap;box-shadow:0 2px 5px #234a7f09;
   transition:background .16s,color .16s,box-shadow .18s,transform .18s cubic-bezier(.2,.8,.3,1)}
 button:hover{background:var(--paper);color:var(--blue);transform:translateY(-1px)}
 button:active{transform:translateY(1px) scale(.98)}
-button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button:focus-visible,.shot:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 button:disabled{opacity:.6;cursor:wait}
 button.primary{color:white;border-color:#2266e6;background:linear-gradient(#438bff,#2068f4 42%,#164bd6);
   box-shadow:inset 0 1px 1px #ffffff80,inset 0 -2px 4px #0c32a644,0 5px 12px #164ae338}
@@ -48,12 +48,12 @@ svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:r
 .rect:before,.rect:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#196dfa;border:2px solid white}
 .rect:before{left:-6px;top:-6px}.rect:after{right:-6px;bottom:-6px}
 .tip,.done{position:fixed;top:22px;left:50%;transform:translateX(-50%);padding:10px 19px;color:white;
-  background:#132c50f5;border-radius:30px;border:1px solid #ffffff66;box-shadow:0 4px 18px #0d244535;
+  background:linear-gradient(177deg,#294573ed,#10243ff5);border-radius:30px;border:1px solid #ffffff66;box-shadow:0 4px 18px #0d244535;
   pointer-events:none;width:max-content;max-width:95vw;font-variant-numeric:tabular-nums}
-.backdrop{background:#10274361;display:grid;place-items:center;padding:13px;overscroll-behavior:contain}
+.backdrop{background:#0b1e394d;display:grid;place-items:center;padding:13px;overscroll-behavior:contain}
 .panel{color:var(--ink);width:min(778px,100%);min-width:0;max-height:95vh;overflow:auto;
-  border-radius:29px;box-shadow:inset 0 2px 3px #ffffff88,0 22px 65px #041a433d,0 2px 8px #0d2b5629;
-  padding:20px 22px;border:1px solid var(--edge);background:var(--glass);backdrop-filter:blur(22px) saturate(145%);
+  border-radius:30px;box-shadow:inset 0 2px 4px #ffffffad,inset 0 -3px 9px #ffffff6b,0 22px 65px #041a433d,0 2px 8px #0d2b5629;
+  padding:20px 22px;border:1px solid var(--edge);background:var(--glass);backdrop-filter:blur(26px) saturate(158%);
   animation:open .24s cubic-bezier(.18,.9,.22,1) both;overscroll-behavior:contain}
 .panel:focus{outline:none}
 @keyframes open{from{opacity:0;transform:translateY(8px) scale(.989)}to{opacity:1;transform:none}}
@@ -62,11 +62,15 @@ svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:r
 .muted,.note{color:var(--dim);font-size:13px}.muted{margin-left:6px}.spacer{flex:1}
 button.ghost{border-color:transparent;box-shadow:none;background:transparent;padding:7px 9px;font-size:13px;color:var(--dim)}
 button.ghost:hover{background:var(--ice);color:var(--blue)}
-.tabs{gap:3px;border:1px solid var(--edge);border-radius:18px;background:#6b92cc17;padding:4px;
+.tabs{gap:3px;border:1px solid var(--edge);border-radius:24px;background:#4a72a81a;position:relative;isolation:isolate;padding:4px;
   box-shadow:inset 0 1px 3px #093f8d08}
-.tabs button{flex:1;box-shadow:none;background:transparent;border-color:transparent;font-size:14px;padding:7px 9px;color:var(--dim);border-radius:14px}
+.tabs button{flex:1;box-shadow:none;background:transparent;border-color:transparent;font-size:14px;padding:7px 9px;color:var(--dim);border-radius:20px}
 .tabs button:hover{color:var(--blue)}
-.tabs button[aria-pressed=true]{background:var(--paper);box-shadow:0 2px 6px #18427d17;color:var(--blue);border-color:var(--edge)}
+.tabs button[aria-pressed=true]{color:var(--blue)}
+.tabs:before{content:"";position:absolute;top:0;left:0;z-index:-1;pointer-events:none;border-radius:22px;
+ background:var(--paper);box-shadow:0 2px 7px #18427d1f,inset 0 1px 3px var(--edge);
+ width:var(--w,0);height:var(--h,0);transform:translate(var(--x,0),var(--y,0))}
+@media(prefers-reduced-motion:no-preference){.tabs.slide:before{transition:transform .26s cubic-bezier(.15,.86,.2,1),width .22s}}
 .meta{font-size:13px;color:var(--dim);min-height:49px;padding:4px 2px}
 .meta button.ghost{color:var(--blue);padding:5px 7px}
 select{font:inherit;border:1px solid var(--line);border-radius:11px;background:var(--paper);padding:4px 5px;cursor:pointer}
@@ -78,7 +82,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
   background-image:radial-gradient(var(--line) .8px,transparent .8px);background-size:15px 15px}
 .shot{display:block;max-width:97%;max-height:calc(100% - 14px);border-radius:4px;box-shadow:0 5px 26px #0f37631a;cursor:zoom-in;object-fit:contain}
 .preview[data-mode=shot].zoom{display:block}
-.zoom .shot{max-width:none;max-height:none;cursor:zoom-out;border-radius:0}
+.zoom .shot{max-width:none;max-height:none;width:var(--pixels);height:auto;cursor:zoom-out;border-radius:0}
 .preview table{border-spacing:0;min-width:100%;background:var(--paper)}
 .preview td,.preview th{border:solid var(--line);border-width:0 1px 1px 0;padding:9px 13px;white-space:pre;max-width:300px;overflow:hidden;text-overflow:ellipsis;font-size:14px;cursor:text;text-align:left;font-weight:400}
 .preview th{position:sticky;top:0;z-index:1;background:var(--paper);color:var(--blue);font-weight:600;text-align:center;padding:7px}
@@ -111,7 +115,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
  :host{color-scheme:dark}
  .backdrop{--ink:#f0f6ff;--dim:#b6c7e2;--line:#abcaff29;--edge:#e4f3ff30;--ice:#c7deff14;
  --blue:#99c3ff;--green:#96ebc1;--bad:#ffa6af;--paper:#17263e;--well:#0e1f36cc;
- --solid:linear-gradient(142deg,#223955,#142747 52%,#25325a);--glass:linear-gradient(145deg,#223955ef,#172a43f5,#15203dee);background:#02081887}
+ --solid:linear-gradient(142deg,#223955,#142747 52%,#25325a);--glass:linear-gradient(145deg,#283f5fea,#12243bd8,#182442da);background:#02081887}
  .panel{box-shadow:inset 0 1px 2px #ffffff26,0 24px 72px #010b2277}
 }
 @media(prefers-reduced-motion:reduce){.panel,.preview>*{animation:none}button{transition:none}}
@@ -261,17 +265,8 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
       const screen = new Image();
       screen.src = data;
       await screen.decode();
-      const crop = (b) =>
-        render(
-          screen,
-          (b.x * screen.width) / w,
-          (b.y * screen.height) / h,
-          (b.width * screen.width) / w,
-          (b.height * screen.height) / h,
-          5000000
-        );
-      result.size = Math.round(box.width) + ' × ' + Math.round(box.height) + ' 像素（网页）';
-      result.shot = crop(box);
+      result.shot = cropScreen(screen, w, h, box, 5000000);
+      result.size = result.shot.width + ' × ' + result.shot.height + ' px';
       // Keep the captured source identity. A carousel may change before Images is opened.
       const items = result.images;
       if (!items.length) screen.removeAttribute('src');
@@ -324,14 +319,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
           const bw = Math.min(r.right, selection.x + selection.width) - x;
           const bh = Math.min(r.bottom, selection.y + selection.height) - y;
           item.data = await blobFrom(
-            render(
-              screen,
-              (x * screen.width) / w,
-              (y * screen.height) / h,
-              (bw * screen.width) / w,
-              (bh * screen.height) / h,
-              Math.min(300000, limit)
-            )
+            cropScreen(screen, w, h, { x, y, width: bw, height: bh }, Math.min(300000, limit))
           );
         }
         item.el = null;
@@ -346,12 +334,24 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
     close();
     msg({ action: 'retry' }).catch(() => {});
   }
+  // Fractional display scaling must not interpolate neighboring pixels in a 1:1 copy.
+  function cropScreen(screen, w, h, rect, limit) {
+    const sx = screen.naturalWidth / w,
+      sy = screen.naturalHeight / h;
+    const left = Math.round(rect.x * sx),
+      top = Math.round(rect.y * sy);
+    const right = Math.round((rect.x + rect.width) * sx),
+      bottom = Math.round((rect.y + rect.height) * sy);
+    return render(screen, left, top, Math.max(1, right - left), Math.max(1, bottom - top), limit);
+  }
   function render(img, x, y, w, h, limit) {
     const scale = Math.min(1, Math.sqrt(limit / Math.max(1, w * h)), 8192 / w, 8192 / h);
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(w * scale));
     c.height = Math.max(1, Math.round(h * scale));
-    c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
+    const context = c.getContext('2d');
+    if (scale < 1) context.imageSmoothingQuality = 'high';
+    context.drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
     return c;
   }
   function blobFrom(c) {
@@ -635,6 +635,17 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
           'ghost'
         );
     };
+    // This rail only moves on tab changes or a resize, never during a selection drag.
+    function placeGlass() {
+      const current = tabs.querySelector('[aria-pressed=true]');
+      if (!current) return;
+      const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = current;
+      for (const [key, value] of Object.entries({ x, y, w, h }))
+        tabs.style.setProperty('--' + key, value + 'px');
+    }
+    const resize = new ResizeObserver(placeGlass);
+    resize.observe(tabs);
+    abort.signal.addEventListener('abort', () => resize.disconnect(), { once: true });
     function select(name) {
       active = name;
       const scanned = gridRows && (name === 'grid' || name === 'ocr');
@@ -648,10 +659,24 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
       preview.classList.remove('zoom');
       describe();
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.name === active));
+      placeGlass();
+      tabs.classList.add('slide');
       if (name === 'shot') {
         shot.className = 'shot';
         shot.ariaLabel = '选区截图';
-        shot.onclick = () => preview.classList.toggle('zoom');
+        shot.tabIndex = 0;
+        shot.setAttribute('role', 'button');
+        shot.setAttribute('aria-pressed', 'false');
+        shot.onclick = () => {
+          shot.style.setProperty('--pixels', shot.width / window.devicePixelRatio + 'px');
+          shot.setAttribute('aria-pressed', String(preview.classList.toggle('zoom')));
+        };
+        shot.onkeydown = (e) => {
+          if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            shot.click();
+          }
+        };
         preview.append(shot);
       } else if (name === 'images') {
         const g = add(preview, 'div', 'gallery');
@@ -802,8 +827,23 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
     });
     listen(p, 'keydown', (e) => {
       e.stopPropagation();
+      if (tabs.contains(e.target) && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+        const choices = [...tabs.children];
+        const index = choices.indexOf(e.target);
+        const next =
+          e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? choices.length - 1
+              : (index + (e.key === 'ArrowLeft' ? -1 : 1) + choices.length) % choices.length;
+        e.preventDefault();
+        choices[next].focus();
+        choices[next].click();
+      }
       if (e.key === 'Tab') {
-        const controls = [...p.querySelectorAll('button:enabled,input,a,select,textarea,[contenteditable]')],
+        const controls = [
+            ...p.querySelectorAll('button:enabled,input,a,select,textarea,.shot,[contenteditable]'),
+          ],
           i = controls.indexOf(root.activeElement);
         if (e.shiftKey && i <= 0) {
           e.preventDefault();

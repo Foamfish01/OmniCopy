@@ -152,6 +152,13 @@ async function main() {
                 shadow.querySelector('th:nth-child(2) input').click();
                 return true;
               }
+              if (command === 'pixels') {
+                const image = shadow.querySelector('.shot');
+                image.click();
+                const width = parseFloat(getComputedStyle(image).width) * window.devicePixelRatio;
+                image.click();
+                return width;
+              }
               if (command === 'shot') {
                 const i = shadow.querySelector('.shot');
                 return [i.width, i.height];
@@ -196,6 +203,7 @@ async function main() {
     console.log('Preview', await call('read', '.tabs'));
     await p.waitForTimeout(150);
     const size = await call('shot');
+    assert.ok(Math.abs((await call('pixels')) - size[0]) < 1, '1:1 preview is in physical pixels');
     const factor = size[0] / box.width;
     assert.ok(
       (Math.abs(factor - 1.25) < 0.01 || factor === 1) && Math.abs(size[1] - box.height * factor) <= 1,
@@ -294,6 +302,7 @@ async function main() {
     await waitFor('.gallery figcaption');
     assert.match(await call('read', '.gallery'), /屏幕裁图/);
     await p.keyboard.press('Escape');
+    await p.waitForFunction(() => ![...document.fonts].some((face) => face.family === 'OmniCopyMi'));
     assert.equal(await p.locator('html > div').count(), 0);
     console.log('Reselect, cross-origin fallback, Esc teardown OK');
     if (

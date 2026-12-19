@@ -35,7 +35,7 @@
 <details>
 <summary>查看 Windows 助手界面和连接排查</summary>
 
-![Windows 安装助手](docs/art/setup.png)
+![Windows 桌面框选主界面](docs/art/setup.png)
 
 Windows 版面向 Windows 10/11 x64 和 .NET Framework 4.8。助手只注册在当前用户下，不添加开机启动项。扩展目录默认为 `%LocalAppData%\OmniCopy\extension`。加载后打开扩展选项，点击「测试连接」。可核对扩展 ID `hhjeheiehpnodliafmmfbofncibgbmgc`。连接异常时，退出托盘中的智能粘贴，再点「更新 / 修复」并在浏览器重新加载扩展。快捷键被占用时可从扩展管理页修改。
 

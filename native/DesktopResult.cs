@@ -49,6 +49,13 @@ namespace OmniCopy {
                 style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
                 col.ElementStyle = style;
             };
+            Window.DpiChanged += (s, e) => {
+                if (zoomed)
+                    Window.Dispatcher.BeginInvoke(new Action(() => {
+                        if (!closed && zoomed)
+                            Zoom(true);
+                    }));
+            };
             Get<Image>("Shot").MouseLeftButtonUp += (s, e) => Zoom(!zoomed);
             Window.KeyDown += (s, e) => {
                 if (e.Key == Key.Escape && !e.Handled) {
@@ -203,12 +210,7 @@ namespace OmniCopy {
             grid.IsReadOnly = editor.IsReadOnly = true;
             read.Content = "识别中…";
             try {
-                var result = await Task.Run(() => {
-                    using (var data = new MemoryStream()) {
-                        Encode(data);
-                        return Recognition.Analyze(data.ToArray(), code);
-                    }
-                });
+                var result = await Task.Run(() => Recognition.ReadDesktop(image, code));
                 if (!closed)
                     Apply(result);
             } catch (NotSupportedException ex) {

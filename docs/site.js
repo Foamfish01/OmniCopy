@@ -254,6 +254,7 @@
             ? 'OmniCopy Windows 首页，开始框选和浏览器扩展入口'
             : 'Windows 识别结果，逐格校对并复制到 Excel';
         viewer.src = 'art/' + name + '.png';
+        $('#native-original').href = viewer.src;
         if (!motion.matches)
           viewer.animate(
             [

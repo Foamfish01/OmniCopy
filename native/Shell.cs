@@ -9,7 +9,6 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
@@ -57,8 +56,9 @@ namespace OmniCopy {
             Get<Image>("Artwork").Opacity = .78;
         }
         protected Shell(bool result) {
-            using (var source = Assembly.GetExecutingAssembly().GetManifestResourceStream("OmniCopy.Shell"))
-                Root = (Grid)XamlReader.Load(source);
+            var assembly = Assembly.GetExecutingAssembly().GetName().Name;
+            Root = (Grid)Application.LoadComponent(
+                new Uri("/" + assembly + ";component/Shell.xaml", UriKind.Relative));
 
             Get<Image>("Artwork").Source = Prism.Value;
             Get<Image>("Artwork").Visibility =
@@ -69,7 +69,6 @@ namespace OmniCopy {
                 frost.SizeChanged += (s, e) => frost.Clip = new RectangleGeometry(new Rect(e.NewSize), 26, 26);
             } else
                 Get<Border>("Wash").Background = new SolidColorBrush(Color.FromArgb(148, 244, 250, 255));
-            var assembly = Assembly.GetExecutingAssembly().GetName().Name;
             var family = new FontFamily(new Uri("pack://application:,,,/"),
                                         "/" + assembly + ";component/fonts/#MiSans Medium");
             TextElement.SetFontFamily(Root, family);
@@ -188,6 +187,20 @@ namespace OmniCopy {
                 }
             };
             var key = Get<CheckBox>("Hotkey");
+            if (Animate) {
+                key.Click += (s, e) => {
+                    var thumb = key.Template.FindName("Thumb", key) as FrameworkElement;
+                    if (thumb == null)
+                        return;
+                    var transform = new TranslateTransform();
+                    thumb.RenderTransform = transform;
+                    transform.BeginAnimation(
+                        TranslateTransform.XProperty,
+                        new DoubleAnimation(registered ? -18 : 18, 0, TimeSpan.FromMilliseconds(175)) {
+                            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                        });
+                };
+            }
             key.Checked += (s, e) => {
                 registered = RegisterHotKey(handle, PickerId, 0x4003, 0x58);
                 if (!registered) {

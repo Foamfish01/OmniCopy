@@ -40,10 +40,14 @@
 
               <Grid>
                 <Border Background="White" x:Name="Glow" CornerRadius="24" Opacity="0"/>
-                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+                <DockPanel Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center">
+                  <Path Name="Mark" Margin="0,0,7,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.55" VerticalAlignment="Center" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/>
+                  <ContentPresenter VerticalAlignment="Center"/>
+                </DockPanel>
               </Grid>
             </Border>
             <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Glow" Property="Opacity" Value=".18"/></Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="Rim" Property="Opacity" Value=".77"/></Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Rim" Property="BorderBrush" Value="#2054E8"/></Trigger>
@@ -254,8 +258,8 @@
           <ComboBoxItem Content="系统语言"/><ComboBoxItem Content="中文"/><ComboBoxItem Content="英文"/>
         </ComboBox>
         <StackPanel Orientation="Horizontal">
-          <Button Name="TextView" Content="文字" Padding="20,7"/>
-          <Button Name="TableView" Content="表格" Padding="20,7" Margin="6,0" Visibility="Collapsed"/>
+          <Button Name="TextView" Tag="M1 2H15 M8 2V14 M5 14H11" Content="文字" Padding="16,7"/>
+          <Button Name="TableView" Tag="M1 2H15V14H1Z M1 6H15 M1 10H15 M6 6V14" Content="表格" Padding="16,7" Margin="6,0" Visibility="Collapsed"/>
         </StackPanel>
       </DockPanel>
       <Border Name="Fields" Grid.Row="2" Style="{StaticResource Surface}" Background="#D8FFFFFF" Padding="11">
@@ -279,11 +283,11 @@
       </Border>
       <Grid Grid.Row="3" Margin="0,15,0,0">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-          <Button Name="Save" Content="保存 PNG" ToolTip="Ctrl + S" Padding="13,9"/>
-          <Button Name="CopyShot" Content="复制截图" ToolTip="Ctrl + Shift + C" Padding="13,9" Margin="7,0"/>
-          <Button Name="Export" Content="导出 TXT" Padding="13,9"/>
+          <Button Name="Save" Tag="M8 1V11 M4 7L8 11L12 7 M1 11V14Q1 16 3 16H13Q15 16 15 14V11" Content="保存 PNG" ToolTip="Ctrl + S" Padding="13,9"/>
+          <Button Name="CopyShot" Tag="M1 4Q1 2 3 2H14Q16 2 16 4V13Q16 15 14 15H3Q1 15 1 13Z M1 12L5 8L8 11L11 8L16 13 M10 5H10.3" Content="复制截图" ToolTip="Ctrl + Shift + C" Padding="13,9" Margin="7,0"/>
+          <Button Name="Export" Tag="M3 1H10L14 5V15H3Z M10 1V5H14 M6 8H11 M6 11H9" Content="导出 TXT" Padding="13,9"/>
         </StackPanel>
-        <Button Name="Copy" HorizontalAlignment="Right" Style="{StaticResource MainButton}" Content="复制文字" ToolTip="Ctrl + Enter" MinWidth="112"/>
+        <Button Name="Copy" Tag="M5 5H15V15H5Z M1 11V1H11" HorizontalAlignment="Right" Style="{StaticResource MainButton}" Content="复制文字" ToolTip="Ctrl + Enter" MinWidth="112"/>
       </Grid>
     </Grid>
     <Border Grid.RowSpan="2" Name="Toast" Background="#F31A3051" HorizontalAlignment="Center" MaxWidth="446"

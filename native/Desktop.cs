@@ -121,7 +121,19 @@ namespace OmniCopy {
                     return;
                 pointer = e.Location;
                 region = RegionFor(origin, pointer, ClientRectangle);
-                Invalidate();
+                if (!hasFrame) {
+                    Invalidate();
+                    return;
+                }
+                Rectangle horizontal, vertical;
+                SweptEdges(out horizontal, out vertical);
+                // Restrict the window manager's invalid region as well as our own drawing.
+                using (var dirty = new Region(horizontal)) {
+                    dirty.Union(vertical);
+                    dirty.Union(oldTip);
+                    dirty.Union(TipBounds());
+                    Invalidate(dirty);
+                }
             };
             MouseUp += (s, e) => {
                 if (!tracking || e.Button != MouseButtons.Left)
@@ -163,28 +175,37 @@ namespace OmniCopy {
             g.Restore(state);
         }
 
+        Rectangle TipBounds() {
+            int w = (int)((tracking ? 156 : 202) * scale), h = (int)(36 * scale);
+            int x = Math.Max(0, Math.Min(pointer.X + (int)(14 * scale), Width - w));
+            int y = pointer.Y + h + 25 > Height ? pointer.Y - h - 16 : pointer.Y + 20;
+            return new Rectangle(x, Math.Max(0, y), w, h);
+        }
+        void SweptEdges(out Rectangle horizontal, out Rectangle vertical) {
+            var envelope = Rectangle.Union(painted, region);
+            int pad = (int)(6 * scale);
+            int a = painted.Left == origin.X ? painted.Right : painted.Left;
+            int b = region.Left == origin.X ? region.Right : region.Left;
+            int c = painted.Top == origin.Y ? painted.Bottom : painted.Top;
+            int d = region.Top == origin.Y ? region.Bottom : region.Top;
+            // A reversal can turn an old moving edge into a fixed edge.
+            vertical = Rectangle.FromLTRB(Math.Min(a, b) - pad, envelope.Top - pad, Math.Max(a, b) + pad,
+                                          envelope.Bottom + pad);
+            horizontal = Rectangle.FromLTRB(envelope.Left - pad, Math.Min(c, d) - pad, envelope.Right + pad,
+                                            Math.Max(c, d) + pad);
+        }
         protected override void OnPaint(PaintEventArgs e) {
             Graphics g = e.Graphics;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
             var size = tracking ? region.Width + " × " + region.Height + " px" : "拖动框选   ·   Esc 取消";
-            int w = (int)((tracking ? 156 : 202) * scale), h = (int)(36 * scale);
-            int x = Math.Max(0, Math.Min(pointer.X + (int)(14 * scale), Width - w));
-            int y = pointer.Y + h + 25 > Height ? pointer.Y - h - 16 : pointer.Y + 20;
-            var tip = new Rectangle(x, Math.Max(0, y), w, h);
+            var tip = TipBounds();
             if (!tracking || !hasFrame || painted == region || painted.IsEmpty || region.IsEmpty) {
                 Restore(g, e.ClipRectangle);
             } else {
-                var envelope = Rectangle.Union(painted, region);
-                int pad = (int)(6 * scale);
-                int a = painted.Left == origin.X ? painted.Right : painted.Left;
-                int b = region.Left == origin.X ? region.Right : region.Left;
-                int c = painted.Top == origin.Y ? painted.Bottom : painted.Top;
-                int d = region.Top == origin.Y ? region.Bottom : region.Top;
-                // A reversal can turn an old moving edge into a fixed edge.
-                Restore(g, Rectangle.FromLTRB(Math.Min(a, b) - pad, envelope.Top - pad, Math.Max(a, b) + pad,
-                                              envelope.Bottom + pad));
-                Restore(g, Rectangle.FromLTRB(envelope.Left - pad, Math.Min(c, d) - pad, envelope.Right + pad,
-                                              Math.Max(c, d) + pad));
+                Rectangle horizontal, vertical;
+                SweptEdges(out horizontal, out vertical);
+                Restore(g, vertical);
+                Restore(g, horizontal);
                 Restore(g, oldTip);
                 Restore(g, tip);
             }
@@ -198,7 +219,7 @@ namespace OmniCopy {
                         g.FillEllipse(blue, px - radius, py - radius, radius * 2, radius * 2);
                     }
             }
-            int diameter = h - 2;
+            int diameter = tip.Height - 2;
             using (var capsule = new System.Drawing.Drawing2D.GraphicsPath()) {
                 capsule.AddArc(tip.X + 1, tip.Y + 1, diameter, diameter, 90, 180);
                 capsule.AddArc(tip.Right - diameter - 1, tip.Y + 1, diameter, diameter, 270, 180);

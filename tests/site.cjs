@@ -61,6 +61,13 @@ async function main() {
     for (const view of ['setup', 'desktop']) {
       await p.click('[data-screen="' + view + '"]');
       await p.locator('#native-view').evaluate((img) => img.decode());
+      assert.equal(
+        await p
+          .locator('#native-original')
+          .getAttribute('href')
+          .then((url) => url.split('/').pop()),
+        view + '.png'
+      );
       assert.ok(await p.locator('#native-view').evaluate((img) => img.naturalWidth >= 1080));
     }
     await p.click('#watch');
