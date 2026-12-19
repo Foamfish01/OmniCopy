@@ -1,11 +1,15 @@
 (() => {
-  if(globalThis.__omniClose){globalThis.__omniClose();return}
-  const engine=globalThis.OmniEngine;
-  const host=document.createElement('div');
-  host.style.cssText='all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;display:block!important;pointer-events:auto!important';
-  const root=host.attachShadow({mode:'closed'});
-  const style=document.createElement('style');
-  style.textContent=`
+  if (globalThis.__omniClose) {
+    globalThis.__omniClose();
+    return;
+  }
+  const engine = globalThis.OmniEngine;
+  const host = document.createElement('div');
+  host.style.cssText =
+    'all:initial!important;position:fixed!important;inset:0!important;z-index:2147483647!important;display:block!important;pointer-events:auto!important';
+  const root = host.attachShadow({ mode: 'closed' });
+  const style = document.createElement('style');
+  style.textContent = `
 :host{color-scheme:light} *{box-sizing:border-box}
 .mask,.backdrop,.tip,.done{font:14px/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;letter-spacing:normal;color:var(--ink);text-align:left;direction:ltr;--ink:#141e39;--dim:#586680;--line:#dce3ef;--panel:#fff;--surface:#f3f6fb;--blue:#2549e8;--on:#eaf0ff;--green:#08754e;--bad:#ad3512}
 button,a,input,textarea{font:inherit;color:inherit;letter-spacing:0}button{cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center;border:0;border-radius:9px;padding:9px 14px;background:var(--surface);font-weight:550;white-space:nowrap}
@@ -59,335 +63,638 @@ select{background:var(--panel);color:var(--dim);border:1px solid var(--line);bor
 @media(prefers-color-scheme:dark){:host{color-scheme:dark}.backdrop,.mask{--ink:#edf2ff;--dim:#aebbd0;--line:#35425b;--panel:#192337;--surface:#101a2c;--on:#263c72;--blue:#a2bbff;--bad:#ff9e7c;--green:#98e6be}.backdrop{background:#050c1aa6}.panel{border:1px solid #46546a}}
 `;
   root.append(style);
-  const dom=(tag,cls,text)=>{
-    const el=document.createElement(tag);
-    if(cls)el.className=cls;
-    if(text!==undefined)el.textContent=text;
+  const dom = (tag, cls, text) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
     return el;
   };
-  const add=(p,tag,cls,text)=>{const el=dom(tag,cls,text);p.append(el);return el};
-  const btn=(p,label,fn,cls='')=>{
-    const b=add(p,'button',cls,label);b.type='button';b.addEventListener('click',fn);return b;
+  const add = (p, tag, cls, text) => {
+    const el = dom(tag, cls, text);
+    p.append(el);
+    return el;
   };
-  const abort=new AbortController();
-  const listen=(target,type,handler,opts={})=>target.addEventListener(type,handler,{...opts,signal:abort.signal});
-  const oldFocus=document.activeElement;
-  const close=()=>{
-    abort.abort();host.remove();delete globalThis.__omniClose;
-    if(oldFocus instanceof HTMLElement && oldFocus.isConnected && document.activeElement===document.body)oldFocus.focus({preventScroll:true});
+  const btn = (p, label, fn, cls = '') => {
+    const b = add(p, 'button', cls, label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
   };
-  globalThis.__omniClose=close;
-  const msg=body=>chrome.runtime.sendMessage(body);
-  const help=()=>msg({action:'help'});
+  const abort = new AbortController();
+  const listen = (target, type, handler, opts = {}) =>
+    target.addEventListener(type, handler, { ...opts, signal: abort.signal });
+  const oldFocus = document.activeElement;
+  const close = () => {
+    abort.abort();
+    host.remove();
+    delete globalThis.__omniClose;
+    if (oldFocus instanceof HTMLElement && oldFocus.isConnected && document.activeElement === document.body)
+      oldFocus.focus({ preventScroll: true });
+  };
+  globalThis.__omniClose = close;
+  const msg = (body) => chrome.runtime.sendMessage(body);
+  const help = () => msg({ action: 'help' });
   document.documentElement.append(host);
-  const mask=add(root,'div','mask'),tip=add(mask,'div','tip','拖动框选　·　按住 Ctrl 松开可智能粘贴　·　Esc 退出');
-  let start,rect,box,phase='pick';
-  listen(window,'keydown',e=>{
-    if(e.key==='Escape' && !e.isComposing && !root.activeElement?.isContentEditable){e.preventDefault();e.stopImmediatePropagation();close()}
-    if(phase!=='show'&&['PageUp','PageDown','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();
-  },{capture:true});
-  listen(window,'wheel',e=>{if(phase!=='show')e.preventDefault()},{passive:false,capture:true});
-  listen(mask,'contextmenu',e=>{e.preventDefault();close()});
-  function update(e){
-    const x=Math.min(innerWidth,Math.max(0,e.clientX)),y=Math.min(innerHeight,Math.max(0,e.clientY));
-    box={x:Math.min(x,start.x),y:Math.min(y,start.y),width:Math.abs(start.x-x),height:Math.abs(start.y-y)};
-    for(const [key,v] of Object.entries(box))rect.style[({x:'left',y:'top'})[key]||key]=v+'px';
-    tip.textContent=Math.round(box.width)+' × '+Math.round(box.height)+(e.ctrlKey?'　·　松开智能粘贴':'　·　松开预览');
-  }
-  listen(mask,'pointerdown',e=>{
-    if(e.button!==0||start||phase!=='pick')return;
-    e.preventDefault();e.stopPropagation();
-    mask.setPointerCapture(e.pointerId);
-    start={x:e.clientX,y:e.clientY};
-    rect=add(mask,'div','rect');mask.style.background='none';update(e);
-  });
-  listen(mask,'pointermove',e=>{if(start)update(e)});
-  listen(mask,'pointercancel',close);
-  listen(mask,'pointerup',async e=>{
-    if(!start||phase!=='pick')return;
-    update(e);start=null;
-    if(box.width<8||box.height<8){rect.remove();mask.style.background='';tip.textContent='范围太小，请重新框选';return}
-    phase='reading';mask.remove();host.style.setProperty('pointer-events','none','important');
-    const {scrollX:sx,scrollY:sy,innerWidth:w,innerHeight:h}=window;
-    try{
-      await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
-      if(abort.signal.aborted)return;
-      const result=engine.collect(box);
-      const {data,error}=await msg({action:'capture'});
-      if(error)throw Error(error);
-      if(w!==innerWidth||h!==innerHeight||sx!==scrollX||sy!==scrollY)throw Error('页面位置变了，请重新框选。');
-      const screen=new Image();screen.src=data;await screen.decode();
-      const crop=b=>render(screen,b.x*screen.width/w,b.y*screen.height/h,b.width*screen.width/w,b.height*screen.height/h,5000000);
-      const loading=add(root,'div','tip','正在提取选区…');
-      result.size=Math.round(box.width)+' × '+Math.round(box.height)+' 像素（网页）';
-      result.shot=await crop(box);
-      let remain=10000000;
-      const encoded=[];
-      for(const [i,item] of result.images.entries()){
-        if(abort.signal.aborted)return;
-        let data,mode='网页图';
-        try{
-          const image=item.el;
-          const limit=Math.min(2200000,Math.floor(remain/(result.images.length-i)));
-          const pixels=image.naturalWidth*image.naturalHeight;
-          if(pixels>limit)mode='已缩小';
-          data=await render(image,0,0,image.naturalWidth,image.naturalHeight,limit);
-          remain-=Math.min(pixels,limit);
-        }catch{
-          mode='屏幕裁图';
-          const r=item.r,x=Math.max(r.left,box.x),y=Math.max(r.top,box.y);
-          const bw=Math.min(r.right,box.x+box.width)-x,bh=Math.min(r.bottom,box.y+box.height)-y;
-          data=await render(screen,x*screen.width/w,y*screen.height/h,bw*screen.width/w,bh*screen.height/h,300000);
-        }
-        encoded.push({data,mode,name:String(i+1).padStart(2,'0')+'-'+(item.name||'image').replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,48).trim()+'.png'});
+  const mask = add(root, 'div', 'mask'),
+    tip = add(mask, 'div', 'tip', '拖动框选　·　按住 Ctrl 松开可智能粘贴　·　Esc 退出');
+  let start,
+    rect,
+    box,
+    phase = 'pick';
+  listen(
+    window,
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && !e.isComposing && !root.activeElement?.isContentEditable) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        close();
       }
-      result.images=encoded;loading.remove();
-      if(!abort.signal.aborted)panel(result,e.ctrlKey);
-    }catch(err){
-      if(abort.signal.aborted)return;
-      root.querySelector('.tip')?.remove();phase='show';host.style.setProperty('pointer-events','auto','important');
-      const bg=add(root,'div','backdrop'),p=add(bg,'div','panel row');
-      add(p,'span','',err.message.includes('MAX_CAPTURE')?'截图太频繁，请稍后重试。':err.message);
-      btn(p,'重试',retry,'primary');btn(p,'关闭',close);
+      if (phase !== 'show' && ['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', ' '].includes(e.key))
+        e.preventDefault();
+    },
+    { capture: true }
+  );
+  listen(
+    window,
+    'wheel',
+    (e) => {
+      if (phase !== 'show') e.preventDefault();
+    },
+    { passive: false, capture: true }
+  );
+  listen(mask, 'contextmenu', (e) => {
+    e.preventDefault();
+    close();
+  });
+  function update(e) {
+    const x = Math.min(innerWidth, Math.max(0, e.clientX)),
+      y = Math.min(innerHeight, Math.max(0, e.clientY));
+    box = {
+      x: Math.min(x, start.x),
+      y: Math.min(y, start.y),
+      width: Math.abs(start.x - x),
+      height: Math.abs(start.y - y),
+    };
+    for (const [key, v] of Object.entries(box)) rect.style[{ x: 'left', y: 'top' }[key] || key] = v + 'px';
+    tip.textContent =
+      Math.round(box.width) +
+      ' × ' +
+      Math.round(box.height) +
+      (e.ctrlKey ? '　·　松开智能粘贴' : '　·　松开预览');
+  }
+  listen(mask, 'pointerdown', (e) => {
+    if (e.button !== 0 || start || phase !== 'pick') return;
+    e.preventDefault();
+    e.stopPropagation();
+    mask.setPointerCapture(e.pointerId);
+    start = { x: e.clientX, y: e.clientY };
+    rect = add(mask, 'div', 'rect');
+    mask.style.background = 'none';
+    update(e);
+  });
+  listen(mask, 'pointermove', (e) => {
+    if (start) update(e);
+  });
+  listen(mask, 'pointercancel', close);
+  listen(mask, 'pointerup', async (e) => {
+    if (!start || phase !== 'pick') return;
+    update(e);
+    start = null;
+    if (box.width < 8 || box.height < 8) {
+      rect.remove();
+      mask.style.background = '';
+      tip.textContent = '范围太小，请重新框选';
+      return;
+    }
+    phase = 'reading';
+    mask.remove();
+    host.style.setProperty('pointer-events', 'none', 'important');
+    const { scrollX: sx, scrollY: sy, innerWidth: w, innerHeight: h } = window;
+    try {
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      if (abort.signal.aborted) return;
+      const result = engine.collect(box);
+      const { data, error } = await msg({ action: 'capture' });
+      if (error) throw Error(error);
+      if (w !== innerWidth || h !== innerHeight || sx !== scrollX || sy !== scrollY)
+        throw Error('页面位置变了，请重新框选。');
+      const screen = new Image();
+      screen.src = data;
+      await screen.decode();
+      const crop = (b) =>
+        render(
+          screen,
+          (b.x * screen.width) / w,
+          (b.y * screen.height) / h,
+          (b.width * screen.width) / w,
+          (b.height * screen.height) / h,
+          5000000
+        );
+      const loading = add(root, 'div', 'tip', '正在提取选区…');
+      result.size = Math.round(box.width) + ' × ' + Math.round(box.height) + ' 像素（网页）';
+      result.shot = await crop(box);
+      let remain = 10000000;
+      const encoded = [];
+      for (const [i, item] of result.images.entries()) {
+        if (abort.signal.aborted) return;
+        let data,
+          mode = '网页图';
+        try {
+          const image = item.el;
+          const limit = Math.min(2200000, Math.floor(remain / (result.images.length - i)));
+          const pixels = image.naturalWidth * image.naturalHeight;
+          if (pixels > limit) mode = '已缩小';
+          data = await render(image, 0, 0, image.naturalWidth, image.naturalHeight, limit);
+          remain -= Math.min(pixels, limit);
+        } catch {
+          mode = '屏幕裁图';
+          const r = item.r,
+            x = Math.max(r.left, box.x),
+            y = Math.max(r.top, box.y);
+          const bw = Math.min(r.right, box.x + box.width) - x,
+            bh = Math.min(r.bottom, box.y + box.height) - y;
+          data = await render(
+            screen,
+            (x * screen.width) / w,
+            (y * screen.height) / h,
+            (bw * screen.width) / w,
+            (bh * screen.height) / h,
+            300000
+          );
+        }
+        encoded.push({
+          data,
+          mode,
+          name:
+            String(i + 1).padStart(2, '0') +
+            '-' +
+            (item.name || 'image')
+              .replace(/[^\p{L}\p{N} _-]/gu, '')
+              .slice(0, 48)
+              .trim() +
+            '.png',
+        });
+      }
+      result.images = encoded;
+      loading.remove();
+      if (!abort.signal.aborted) panel(result, e.ctrlKey);
+    } catch (err) {
+      if (abort.signal.aborted) return;
+      root.querySelector('.tip')?.remove();
+      phase = 'show';
+      host.style.setProperty('pointer-events', 'auto', 'important');
+      const bg = add(root, 'div', 'backdrop'),
+        p = add(bg, 'div', 'panel row');
+      add(p, 'span', '', err.message.includes('MAX_CAPTURE') ? '截图太频繁，请稍后重试。' : err.message);
+      btn(p, '重试', retry, 'primary');
+      btn(p, '关闭', close);
     }
   });
-  function retry(){close();msg({action:'retry'}).catch(()=>{})}
-  function render(img,x,y,w,h,limit){
-    const scale=Math.min(1,Math.sqrt(limit/Math.max(1,w*h)),8192/w,8192/h);
-    const c=document.createElement('canvas');
-    c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));
-    c.getContext('2d').drawImage(img,x,y,w,h,0,0,c.width,c.height);
-    return new Promise((ok,fail)=>{
-      c.toBlob(blob=>{
-        c.width=c.height=1;
-        if(!blob){fail(Error('图片过大，请缩小选区。'));return}
-        const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=()=>fail(Error('读取图片失败。'));
+  function retry() {
+    close();
+    msg({ action: 'retry' }).catch(() => {});
+  }
+  function render(img, x, y, w, h, limit) {
+    const scale = Math.min(1, Math.sqrt(limit / Math.max(1, w * h)), 8192 / w, 8192 / h);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
+    return new Promise((ok, fail) => {
+      c.toBlob((blob) => {
+        c.width = c.height = 1;
+        if (!blob) {
+          fail(Error('图片过大，请缩小选区。'));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => ok(reader.result);
+        reader.onerror = () => fail(Error('读取图片失败。'));
         reader.readAsDataURL(blob);
-      },'image/png');
+      }, 'image/png');
     });
   }
-  function png(url){
-    const encoded=url.split(',')[1],bytes=Uint8Array.fromBase64?.(encoded);
-    if(bytes)return new Blob([bytes],{type:'image/png'});
-    const raw=atob(encoded),fallback=new Uint8Array(raw.length);
-    for(let i=0;i<raw.length;i++)fallback[i]=raw.charCodeAt(i);
-    return new Blob([fallback],{type:'image/png'});
+  function png(url) {
+    const encoded = url.split(',')[1],
+      bytes = Uint8Array.fromBase64?.(encoded);
+    if (bytes) return new Blob([bytes], { type: 'image/png' });
+    const raw = atob(encoded),
+      fallback = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) fallback[i] = raw.charCodeAt(i);
+    return new Blob([fallback], { type: 'image/png' });
   }
-  function download(blob,name){
-    const a=dom('a');a.href=URL.createObjectURL(blob);a.download=name;
-    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  function download(blob, name) {
+    const a = dom('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   }
-  function symbol(name){
-    const paths={
-      copy:'M8 8h13v13H8zM4 15H3V3h12v1',
-      retry:'M3 10a9 9 0 1 1 2 8M3 4v6h6',
-      close:'M6 6l12 12M18 6 6 18',
-      shot:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M7 12h10',
-      rows:'M3 4h18v16H3zM3 10h18M3 15h18M10 10v10',
-      images:'M3 4h18v16H3zM4 18l6-6 4 4 3-4 4 4M8 8h1',
-      links:'M9 15l6-6M8 10l-4 4a4.3 4.3 0 0 0 6 6l4-4m-4-8 4-4a4.3 4.3 0 0 1 6 6l-4 4',
-      text:'M4 5h16M4 10h12M4 15h16M4 20h10',
-      save:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
-      smart:'M13 2 4 14h7l-1 8 10-13h-8z'
+  function symbol(name) {
+    const paths = {
+      copy: 'M8 8h13v13H8zM4 15H3V3h12v1',
+      retry: 'M3 10a9 9 0 1 1 2 8M3 4v6h6',
+      close: 'M6 6l12 12M18 6 6 18',
+      shot: 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M7 12h10',
+      rows: 'M3 4h18v16H3zM3 10h18M3 15h18M10 10v10',
+      images: 'M3 4h18v16H3zM4 18l6-6 4 4 3-4 4 4M8 8h1',
+      links: 'M9 15l6-6M8 10l-4 4a4.3 4.3 0 0 0 6 6l4-4m-4-8 4-4a4.3 4.3 0 0 1 6 6l-4 4',
+      text: 'M4 5h16M4 10h12M4 15h16M4 20h10',
+      save: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+      smart: 'M13 2 4 14h7l-1 8 10-13h-8z',
     };
-    const ns='http://www.w3.org/2000/svg',icon=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
-    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
-    path.setAttribute('d',paths[name]);icon.append(path);return icon;
+    const ns = 'http://www.w3.org/2000/svg',
+      icon = document.createElementNS(ns, 'svg'),
+      path = document.createElementNS(ns, 'path');
+    icon.setAttribute('viewBox', '0 0 24 24');
+    icon.setAttribute('aria-hidden', 'true');
+    path.setAttribute('d', paths[name]);
+    icon.append(path);
+    return icon;
   }
-  function panel(data,quick){
-    phase='show';host.style.setProperty('pointer-events','auto','important');
-    const {links,images,shot,kind}=data;
-    let rows=data.rows,gridRows=null,gridCols=null;
-    let text=data.text,active='shot',ocrText='',language='',recognizing=false;
-    const bg=add(root,'div','backdrop'),p=add(bg,'section','panel');
-    p.role='dialog';p.ariaLabel='OmniCopy 框选结果';p.setAttribute('aria-modal','true');
-    const top=add(p,'div','row head');
-    const icon=add(top,'img');icon.src=chrome.runtime.getURL('icons/48.png');icon.alt='';
-    add(top,'b','','OmniCopy');add(top,'span','muted',kind);add(top,'span','spacer');
-    btn(top,'重选',retry,'ghost').prepend(symbol('retry'));
-    btn(top,'使用指南',help,'ghost');
-    const dismiss=btn(top,'',close,'ghost');dismiss.ariaLabel='关闭';dismiss.append(symbol('close'));
-    const tabs=add(p,'div','row tabs'),meta=add(p,'div','row meta'),preview=add(p,'div','preview');
-    const bottom=add(p,'div','row bottom'),status=add(p,'div','status');
-    status.role='status';
-    const say=(s,bad=false)=>{status.textContent=s;status.className='status'+(bad?' bad':/^已/.test(s)?' ok':'')};
-    if(data.truncated)add(p,'div','note','内容较多，部分结果已省略。缩小选区可继续提取。');
-    if(images.some(i=>i.mode!=='网页图'))add(p,'div','note','部分图片受跨域或尺寸限制，实际来源见图片页。');
-    const options=[['shot','截图'],['rows','表格',rows.length],['images','图片',images.length],
-      ['links','链接',links.length],['text','文字',text?null:0]].filter(o=>o[2]!==0);
-    const allColumns=list=>Array(Math.max(0,...list.map(r=>r.length))).fill(true);
-    const webCols=allColumns(rows);
-    let cols=webCols;
-    const selected=images.map(()=>true);
-    const chosen=()=>images.filter((_,i)=>selected[i]);
-    const sheet=()=>rows.map(r=>cols.flatMap((show,i)=>show?[r[i]||'']:[]));
-    const write=async (type,item)=>{
-      try{
-        if(!navigator.clipboard?.write)throw Error('请在 HTTPS 网页使用剪贴板，或直接保存。');
-        const formats={};
-        if(type==='shot'||type==='images')formats['image/png']=png(item||shot);
-        else{
-          const raw=type==='rows'?engine.tsv(sheet()):type==='links'?engine.md(links):type==='url'?links.map(a=>a[1]).join('\n'):type==='ocr'?ocrText:text;
-          formats['text/plain']=new Blob([raw],{type:'text/plain'});
-          if(type==='rows')formats['text/html']=new Blob([engine.html(sheet())],{type:'text/html'});
+  function panel(data, quick) {
+    phase = 'show';
+    host.style.setProperty('pointer-events', 'auto', 'important');
+    const { links, images, shot, kind } = data;
+    let rows = data.rows,
+      gridRows = null,
+      gridCols = null;
+    let text = data.text,
+      active = 'shot',
+      ocrText = '',
+      language = '',
+      recognizing = false;
+    const bg = add(root, 'div', 'backdrop'),
+      p = add(bg, 'section', 'panel');
+    p.role = 'dialog';
+    p.ariaLabel = 'OmniCopy 框选结果';
+    p.setAttribute('aria-modal', 'true');
+    const top = add(p, 'div', 'row head');
+    const icon = add(top, 'img');
+    icon.src = chrome.runtime.getURL('icons/48.png');
+    icon.alt = '';
+    add(top, 'b', '', 'OmniCopy');
+    add(top, 'span', 'muted', kind);
+    add(top, 'span', 'spacer');
+    btn(top, '重选', retry, 'ghost').prepend(symbol('retry'));
+    btn(top, '使用指南', help, 'ghost');
+    const dismiss = btn(top, '', close, 'ghost');
+    dismiss.ariaLabel = '关闭';
+    dismiss.append(symbol('close'));
+    const tabs = add(p, 'div', 'row tabs'),
+      meta = add(p, 'div', 'row meta'),
+      preview = add(p, 'div', 'preview');
+    const bottom = add(p, 'div', 'row bottom'),
+      status = add(p, 'div', 'status');
+    status.role = 'status';
+    const say = (s, bad = false) => {
+      status.textContent = s;
+      status.className = 'status' + (bad ? ' bad' : /^已/.test(s) ? ' ok' : '');
+    };
+    if (data.truncated) add(p, 'div', 'note', '内容较多，部分结果已省略。缩小选区可继续提取。');
+    if (images.some((i) => i.mode !== '网页图'))
+      add(p, 'div', 'note', '部分图片受跨域或尺寸限制，实际来源见图片页。');
+    const options = [
+      ['shot', '截图'],
+      ['rows', '表格', rows.length],
+      ['images', '图片', images.length],
+      ['links', '链接', links.length],
+      ['text', '文字', text ? null : 0],
+    ].filter((o) => o[2] !== 0);
+    const allColumns = (list) => Array(Math.max(0, ...list.map((r) => r.length))).fill(true);
+    const webCols = allColumns(rows);
+    let cols = webCols;
+    const selected = images.map(() => true);
+    const chosen = () => images.filter((_, i) => selected[i]);
+    const sheet = () => rows.map((r) => cols.flatMap((show, i) => (show ? [r[i] || ''] : [])));
+    const write = async (type, item) => {
+      try {
+        if (!navigator.clipboard?.write) throw Error('请在 HTTPS 网页使用剪贴板，或直接保存。');
+        const formats = {};
+        if (type === 'shot' || type === 'images') formats['image/png'] = png(item || shot);
+        else {
+          const raw =
+            type === 'rows'
+              ? engine.tsv(sheet())
+              : type === 'links'
+                ? engine.md(links)
+                : type === 'url'
+                  ? links.map((a) => a[1]).join('\n')
+                  : type === 'ocr'
+                    ? ocrText
+                    : text;
+          formats['text/plain'] = new Blob([raw], { type: 'text/plain' });
+          if (type === 'rows') formats['text/html'] = new Blob([engine.html(sheet())], { type: 'text/html' });
         }
         await navigator.clipboard.write([new ClipboardItem(formats)]);
         say('已复制，可以切换窗口粘贴。');
-      }catch(e){say(e.message||'复制失败，请保存文件。',true)}
+      } catch (e) {
+        say(e.message || '复制失败，请保存文件。', true);
+      }
     };
-    let busy=false;
-    async function activate(instant){
-      if(busy)return;
-      busy=true;say('正在连接 Windows 助手…');
-      try{
-        const packet={shot,rows:sheet().map(r=>r.map(engine.safe)),text:(active==='ocr'||active==='grid'?ocrText:text)||ocrText||engine.md(links),images:chosen().map(i=>i.data),names:chosen().map(i=>i.name)};
-        if(JSON.stringify(packet).length>24000000)throw Error('选区数据过大，请缩小选区或单独导出。');
-        if(abort.signal.aborted)return;
-        const res=await msg({action:'smart',packet});
-        if(res.missing){say('未连接 Windows 助手。请在「使用指南」中查看安装方法，也可直接复制或保存。',true);return}
-        if(!res.ok)throw Error(res.error||'无法启用智能粘贴。');
-        if(instant){
-          bg.remove();host.style.setProperty('pointer-events','none','important');
-          add(root,'div','done','智能粘贴已就绪　·　切换到目标窗口后按 Ctrl+V');
-          setTimeout(()=>{if(!abort.signal.aborted)close()},2300);
-        }else say('已就绪。10 分钟内切换到目标窗口后按 Ctrl+V。重新复制或退出托盘即可结束。');
-      }catch(e){say(e.message,true)}finally{busy=false}
+    let busy = false;
+    async function activate(instant) {
+      if (busy) return;
+      busy = true;
+      say('正在连接 Windows 助手…');
+      try {
+        const packet = {
+          shot,
+          rows: sheet().map((r) => r.map(engine.safe)),
+          text: (active === 'ocr' || active === 'grid' ? ocrText : text) || ocrText || engine.md(links),
+          images: chosen().map((i) => i.data),
+          names: chosen().map((i) => i.name),
+        };
+        if (JSON.stringify(packet).length > 24000000) throw Error('选区数据过大，请缩小选区或单独导出。');
+        if (abort.signal.aborted) return;
+        const res = await msg({ action: 'smart', packet });
+        if (res.missing) {
+          say('未连接 Windows 助手。请在「使用指南」中查看安装方法，也可直接复制或保存。', true);
+          return;
+        }
+        if (!res.ok) throw Error(res.error || '无法启用智能粘贴。');
+        if (instant) {
+          bg.remove();
+          host.style.setProperty('pointer-events', 'none', 'important');
+          add(root, 'div', 'done', '智能粘贴已就绪　·　切换到目标窗口后按 Ctrl+V');
+          setTimeout(() => {
+            if (!abort.signal.aborted) close();
+          }, 2300);
+        } else say('已就绪。10 分钟内切换到目标窗口后按 Ctrl+V。重新复制或退出托盘即可结束。');
+      } catch (e) {
+        say(e.message, true);
+      } finally {
+        busy = false;
+      }
     }
-    function checkbox(parent,label,values,i,onChange){
-      const wrap=add(parent,'label'),box=add(wrap,'input');
-      box.type='checkbox';box.checked=values[i];wrap.append(label);
-      box.onchange=()=>{
-        if(!box.checked && values.filter(Boolean).length===1){box.checked=true;say('请至少保留一项。',true);return}
-        values[i]=box.checked;onChange();
+    function checkbox(parent, label, values, i, onChange) {
+      const wrap = add(parent, 'label'),
+        box = add(wrap, 'input');
+      box.type = 'checkbox';
+      box.checked = values[i];
+      wrap.append(label);
+      box.onchange = () => {
+        if (!box.checked && values.filter(Boolean).length === 1) {
+          box.checked = true;
+          say('请至少保留一项。', true);
+          return;
+        }
+        values[i] = box.checked;
+        onChange();
       };
     }
-    const describe=()=>{
-      const message={shot:data.size+'　·　点击截图切换实际大小',rows:rows.length+' 行 × '+cols.filter(Boolean).length+' 列　·　点单元格编辑，勾选需要的列',
-        images:'已选 '+chosen().length+' / '+images.length+' 张　·　点图复制，勾选后打包',
-        links:links.length+' 个链接　·　点击网址在新标签页打开',text:text.length+' 个字符　·　可直接修改',ocr:'由 Windows 本机识别，请核对文字',grid:'根据文字位置推测的表格　·　请核对、编辑后使用'};
-      meta.replaceChildren();add(meta,'span','',message[active]);add(meta,'span','spacer');
-      if(active==='shot'||active==='ocr'){
-        const languages=add(meta,'select');languages.ariaLabel='识别语言';
-        for(const [v,label] of [['','系统语言'],['zh','中文'],['en','英文']]){
-          const option=add(languages,'option','',label);option.value=v;
+    const describe = () => {
+      const message = {
+        shot: data.size + '　·　点击截图切换实际大小',
+        rows: rows.length + ' 行 × ' + cols.filter(Boolean).length + ' 列　·　点单元格编辑，勾选需要的列',
+        images: '已选 ' + chosen().length + ' / ' + images.length + ' 张　·　点图复制，勾选后打包',
+        links: links.length + ' 个链接　·　点击网址在新标签页打开',
+        text: text.length + ' 个字符　·　可直接修改',
+        ocr: '由 Windows 本机识别，请核对文字',
+        grid: '根据文字位置推测的表格　·　请核对、编辑后使用',
+      };
+      meta.replaceChildren();
+      add(meta, 'span', '', message[active]);
+      add(meta, 'span', 'spacer');
+      if (active === 'shot' || active === 'ocr') {
+        const languages = add(meta, 'select');
+        languages.ariaLabel = '识别语言';
+        for (const [v, label] of [
+          ['', '系统语言'],
+          ['zh', '中文'],
+          ['en', '英文'],
+        ]) {
+          const option = add(languages, 'option', '', label);
+          option.value = v;
         }
-        languages.value=language;languages.onchange=()=>{language=languages.value};
-        const read=btn(meta,recognizing?'识别中…':'识别文字',async()=>{
-          if(recognizing)return;
-          recognizing=true;read.disabled=true;read.textContent='识别中…';
-          try{
-            const response=await msg({action:'ocr',shot,lang:language});
-            if(abort.signal.aborted)return;
-            if(!response.ok)throw Error(response.error||'无法识别。');
-            if(!response.text?.trim())throw Error('没有识别到文字，请尝试其他语言或更清晰的选区。');
-            ocrText=response.text;
-            if(!tabs.querySelector('[data-name=ocr]')){
-              const button=btn(tabs,'OCR',()=>select('ocr'));
-              button.dataset.name='ocr';
+        languages.value = language;
+        languages.onchange = () => {
+          language = languages.value;
+        };
+        const read = btn(
+          meta,
+          recognizing ? '识别中…' : '识别文字',
+          async () => {
+            if (recognizing) return;
+            recognizing = true;
+            read.disabled = true;
+            read.textContent = '识别中…';
+            try {
+              const response = await msg({ action: 'ocr', shot, lang: language });
+              if (abort.signal.aborted) return;
+              if (!response.ok) throw Error(response.error || '无法识别。');
+              if (!response.text?.trim()) throw Error('没有识别到文字，请尝试其他语言或更清晰的选区。');
+              ocrText = response.text;
+              if (!tabs.querySelector('[data-name=ocr]')) {
+                const button = btn(tabs, 'OCR', () => select('ocr'));
+                button.dataset.name = 'ocr';
+              }
+              tabs.querySelector('[data-name=grid]')?.remove();
+              gridRows = response.rows?.length ? response.rows : null;
+              if (gridRows) {
+                gridCols = allColumns(gridRows);
+                const grid = btn(tabs, '识别表格', () => select('grid'));
+                grid.dataset.name = 'grid';
+                grid.prepend(symbol('rows'));
+              }
+              select(gridRows ? 'grid' : 'ocr');
+            } catch (e) {
+              say(e.message, true);
+            } finally {
+              recognizing = false;
+              describe();
             }
-            tabs.querySelector('[data-name=grid]')?.remove();
-            gridRows=response.rows?.length?response.rows:null;
-            if(gridRows){
-              gridCols=allColumns(gridRows);
-              const grid=btn(tabs,'识别表格',()=>select('grid'));
-              grid.dataset.name='grid';
-              grid.prepend(symbol('rows'));
-            }
-            select(gridRows?'grid':'ocr');
-          }catch(e){say(e.message,true)}
-          finally{recognizing=false;describe()}
-        },'ghost');read.disabled=recognizing;
+          },
+          'ghost'
+        );
+        read.disabled = recognizing;
       }
-      if((active==='rows'||active==='grid') && cols.includes(false))btn(meta,'全选列',()=>{cols.fill(true);select(active)},'ghost');
-      if(active==='images' && selected.includes(false))btn(meta,'全选图片',()=>{selected.fill(true);select('images')},'ghost');
+      if ((active === 'rows' || active === 'grid') && cols.includes(false))
+        btn(
+          meta,
+          '全选列',
+          () => {
+            cols.fill(true);
+            select(active);
+          },
+          'ghost'
+        );
+      if (active === 'images' && selected.includes(false))
+        btn(
+          meta,
+          '全选图片',
+          () => {
+            selected.fill(true);
+            select('images');
+          },
+          'ghost'
+        );
     };
-    function select(name){
-      active=name;
-      const scanned=gridRows&&(name==='grid'||name==='ocr');
-      rows=scanned?gridRows:data.rows;
-      cols=scanned?gridCols:webCols;
-      if(name==='grid')name='rows';
-      preview.replaceChildren();bottom.replaceChildren();preview.scrollTop=preview.scrollLeft=0;
-      preview.dataset.mode=name;preview.classList.remove('zoom');describe();
-      for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.name===active));
-      if(name==='shot'){
-        const img=add(preview,'img','shot');img.src=shot;img.alt='选区截图';
-        img.onclick=()=>preview.classList.toggle('zoom');
-      }else if(name==='images'){
-        const g=add(preview,'div','gallery');
-        images.forEach((item,i)=>{
-          const fig=add(g,'figure'),b=btn(fig,'',()=>write('images',item.data));
-          const img=add(b,'img');img.src=item.data;img.alt=item.name;b.title='复制 '+item.name;
-          const bar=add(fig,'figcaption');
-          checkbox(bar,item.mode,selected,i,describe);
-          const save=btn(bar,'',()=>download(png(item.data),item.name),'ghost');save.append(symbol('save'));save.ariaLabel='保存 '+item.name;
+    function select(name) {
+      active = name;
+      const scanned = gridRows && (name === 'grid' || name === 'ocr');
+      rows = scanned ? gridRows : data.rows;
+      cols = scanned ? gridCols : webCols;
+      if (name === 'grid') name = 'rows';
+      preview.replaceChildren();
+      bottom.replaceChildren();
+      preview.scrollTop = preview.scrollLeft = 0;
+      preview.dataset.mode = name;
+      preview.classList.remove('zoom');
+      describe();
+      for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.name === active));
+      if (name === 'shot') {
+        const img = add(preview, 'img', 'shot');
+        img.src = shot;
+        img.alt = '选区截图';
+        img.onclick = () => preview.classList.toggle('zoom');
+      } else if (name === 'images') {
+        const g = add(preview, 'div', 'gallery');
+        images.forEach((item, i) => {
+          const fig = add(g, 'figure'),
+            b = btn(fig, '', () => write('images', item.data));
+          const img = add(b, 'img');
+          img.src = item.data;
+          img.alt = item.name;
+          b.title = '复制 ' + item.name;
+          const bar = add(fig, 'figcaption');
+          checkbox(bar, item.mode, selected, i, describe);
+          const save = btn(bar, '', () => download(png(item.data), item.name), 'ghost');
+          save.append(symbol('save'));
+          save.ariaLabel = '保存 ' + item.name;
         });
-      }else if(name==='rows'){
-        const table=add(preview,'table'),head=add(table,'tr');
-        cols.forEach((_,i)=>{
-          let k=i+1,title='';
-          while(k>0){k--;title=String.fromCharCode(65+k%26)+title;k=Math.floor(k/26)}
-          checkbox(add(head,'th'),title,cols,i,()=>{
-            for(const tr of Array.from(table.rows).slice(1))tr.cells[i].classList.toggle('dim',!cols[i]);
+      } else if (name === 'rows') {
+        const table = add(preview, 'table'),
+          head = add(table, 'tr');
+        cols.forEach((_, i) => {
+          let k = i + 1,
+            title = '';
+          while (k > 0) {
+            k--;
+            title = String.fromCharCode(65 + (k % 26)) + title;
+            k = Math.floor(k / 26);
+          }
+          checkbox(add(head, 'th'), title, cols, i, () => {
+            for (const tr of Array.from(table.rows).slice(1)) tr.cells[i].classList.toggle('dim', !cols[i]);
             describe();
           });
         });
-        for(const r of rows){
-          const tr=add(table,'tr');
-          cols.forEach((show,i)=>{
-            const td=add(tr,'td',show?'':'dim',r[i]||'');
-            td.title=r[i]||'';td.contentEditable='plaintext-only';td.spellcheck=false;
-            td.onfocus=()=>{td.dataset.before=td.textContent};
-            td.oninput=()=>{r[i]=td.title=td.textContent.slice(0,4096)};
-            td.onkeydown=e=>{
-              if(e.isComposing)return;
-              if(e.key==='Enter'){e.preventDefault();td.blur()}
-              if(e.key==='Escape'){td.textContent=r[i]=td.title=td.dataset.before;td.blur()}
+        for (const r of rows) {
+          const tr = add(table, 'tr');
+          cols.forEach((show, i) => {
+            const td = add(tr, 'td', show ? '' : 'dim', r[i] || '');
+            td.title = r[i] || '';
+            td.contentEditable = 'plaintext-only';
+            td.spellcheck = false;
+            td.onfocus = () => {
+              td.dataset.before = td.textContent;
+            };
+            td.oninput = () => {
+              r[i] = td.title = td.textContent.slice(0, 4096);
+            };
+            td.onkeydown = (e) => {
+              if (e.isComposing) return;
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                td.blur();
+              }
+              if (e.key === 'Escape') {
+                td.textContent = r[i] = td.title = td.dataset.before;
+                td.blur();
+              }
             };
           });
         }
-      }else if(name==='links'){
-        for(const [title,url] of links){
-          const entry=add(preview,'div','url');add(entry,'span','',title);
-          const a=add(entry,'a','',url);a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+      } else if (name === 'links') {
+        for (const [title, url] of links) {
+          const entry = add(preview, 'div', 'url');
+          add(entry, 'span', '', title);
+          const a = add(entry, 'a', '', url);
+          a.href = url;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
         }
-      }else{
-        const area=add(preview,'textarea');area.ariaLabel='识别的文字';area.value=name==='ocr'?ocrText:text;
-        area.oninput=()=>{if(name==='ocr')ocrText=area.value;else text=area.value;describe()};
+      } else {
+        const area = add(preview, 'textarea');
+        area.ariaLabel = '识别的文字';
+        area.value = name === 'ocr' ? ocrText : text;
+        area.oninput = () => {
+          if (name === 'ocr') ocrText = area.value;
+          else text = area.value;
+          describe();
+        };
       }
-      const ext={shot:'png',rows:'csv',images:'zip',links:'md',text:'txt',ocr:'txt'}[name];
-      btn(bottom,'保存 '+ext.toUpperCase(),async()=>{
-        try{
-          const blob=name==='shot'?png(shot):name==='images'?await omniZip(chosen().map(i=>({name:i.name,blob:png(i.data)}))):
-           new Blob([name==='rows'?engine.csv(sheet()):name==='links'?engine.md(links):name==='ocr'?ocrText:text],{type:'text/plain;charset=utf-8'});
-          download(blob,'OmniCopy-'+Date.now()+'.'+ext);
+      const ext = { shot: 'png', rows: 'csv', images: 'zip', links: 'md', text: 'txt', ocr: 'txt' }[name];
+      btn(bottom, '保存 ' + ext.toUpperCase(), async () => {
+        try {
+          const blob =
+            name === 'shot'
+              ? png(shot)
+              : name === 'images'
+                ? await omniZip(chosen().map((i) => ({ name: i.name, blob: png(i.data) })))
+                : new Blob(
+                    [
+                      name === 'rows'
+                        ? engine.csv(sheet())
+                        : name === 'links'
+                          ? engine.md(links)
+                          : name === 'ocr'
+                            ? ocrText
+                            : text,
+                    ],
+                    { type: 'text/plain;charset=utf-8' }
+                  );
+          download(blob, 'OmniCopy-' + Date.now() + '.' + ext);
           say('已请求下载，请查看浏览器下载记录。');
-        }catch(e){say(e.message,true)}
+        } catch (e) {
+          say(e.message, true);
+        }
       }).prepend(symbol('save'));
-      if(name==='rows')btn(bottom,'保存 XLSX',async()=>{
-        try{download(await omniWorkbook(sheet(),active!=='grid'&&kind!=='文字'),'OmniCopy-'+Date.now()+'.xlsx');say('已导出 Excel 工作簿。')}
-        catch(e){say('导出失败，请尝试 CSV。',true)}
-      }).prepend(symbol('save'));
-      add(bottom,'span','spacer');
-      const labels={shot:'截图',rows:'表格',links:'Markdown',text:'文字',ocr:'识别文字'};
-      if(name==='links')btn(bottom,'复制网址',()=>write('url'));
-      if(name!=='images')btn(bottom,'复制'+labels[name],()=>write(name)).prepend(symbol('copy'));
-      btn(bottom,'智能粘贴',()=>activate(false),'primary').prepend(symbol('smart'));
+      if (name === 'rows')
+        btn(bottom, '保存 XLSX', async () => {
+          try {
+            download(
+              await omniWorkbook(sheet(), active !== 'grid' && kind !== '文字'),
+              'OmniCopy-' + Date.now() + '.xlsx'
+            );
+            say('已导出 Excel 工作簿。');
+          } catch (e) {
+            say('导出失败，请尝试 CSV。', true);
+          }
+        }).prepend(symbol('save'));
+      add(bottom, 'span', 'spacer');
+      const labels = { shot: '截图', rows: '表格', links: 'Markdown', text: '文字', ocr: '识别文字' };
+      if (name === 'links') btn(bottom, '复制网址', () => write('url'));
+      if (name !== 'images') btn(bottom, '复制' + labels[name], () => write(name)).prepend(symbol('copy'));
+      btn(bottom, '智能粘贴', () => activate(false), 'primary').prepend(symbol('smart'));
       say('智能粘贴需安装 Windows 助手。直接复制和保存可独立使用。');
     }
-    for(const [id,label,count] of options){
-      const b=btn(tabs,label+(count?' '+count:''),()=>select(id));b.dataset.name=id;b.prepend(symbol(id));
+    for (const [id, label, count] of options) {
+      const b = btn(tabs, label + (count ? ' ' + count : ''), () => select(id));
+      b.dataset.name = id;
+      b.prepend(symbol(id));
     }
     select(active);
-    p.tabIndex=-1;p.focus({preventScroll:true});
-    if(quick)activate(true);
-    listen(bg,'click',e=>{if(e.target===bg)close()});
-    listen(p,'keydown',e=>{
+    p.tabIndex = -1;
+    p.focus({ preventScroll: true });
+    if (quick) activate(true);
+    listen(bg, 'click', (e) => {
+      if (e.target === bg) close();
+    });
+    listen(p, 'keydown', (e) => {
       e.stopPropagation();
-      if(e.key==='Tab'){
-        const controls=[...p.querySelectorAll('button:enabled,input,a,select,textarea,[contenteditable]')],i=controls.indexOf(root.activeElement);
-        if(e.shiftKey && i<=0){e.preventDefault();controls.at(-1).focus()}
-        if(!e.shiftKey && i===controls.length-1){e.preventDefault();controls[0].focus()}
+      if (e.key === 'Tab') {
+        const controls = [...p.querySelectorAll('button:enabled,input,a,select,textarea,[contenteditable]')],
+          i = controls.indexOf(root.activeElement);
+        if (e.shiftKey && i <= 0) {
+          e.preventDefault();
+          controls.at(-1).focus();
+        }
+        if (!e.shiftKey && i === controls.length - 1) {
+          e.preventDefault();
+          controls[0].focus();
+        }
       }
     });
   }

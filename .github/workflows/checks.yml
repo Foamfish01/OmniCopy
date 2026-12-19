@@ -12,7 +12,7 @@ jobs:
         shell: pwsh
         env:
           OMNICOPY_DISPOSABLE_CLIPBOARD: 'yes'
-        run: ./tools/build.ps1 -Test
+        run: ./tools/package.ps1
       - name: Native messaging smoke test
         shell: pwsh
         run: node tests/pipe.cjs
@@ -21,6 +21,9 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx --no-install playwright-core install chromium --no-shell
+      - name: Website interactions and responsive layout
+        shell: pwsh
+        run: node tests/site.cjs
       - name: Extension to native messaging end to end
         shell: pwsh
         env:

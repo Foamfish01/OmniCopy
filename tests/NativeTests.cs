@@ -9,168 +9,240 @@ using System.Drawing.Imaging;
 using OmniCopy;
 
 internal class NativeTests {
-    [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
-    static extern IntPtr CreateWindowStation(string name,uint flags,uint access,IntPtr security);
-    [DllImport("user32.dll",SetLastError=true)] static extern bool SetProcessWindowStation(IntPtr handle);
-    [DllImport("user32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
-    static extern IntPtr CreateDesktop(string name,IntPtr device,IntPtr mode,uint flags,uint access,IntPtr security);
-    [DllImport("user32.dll",SetLastError=true)] static extern bool SetThreadDesktop(IntPtr desktop);
-    static void Assert(bool ok,string label){if(!ok)throw new Exception(label);Console.WriteLine("ok - "+label);}
-    static bool Isolate(){
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr CreateWindowStation(string name, uint flags, uint access, IntPtr security);
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern bool SetProcessWindowStation(IntPtr handle);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern IntPtr CreateDesktop(string name, IntPtr device, IntPtr mode, uint flags, uint access,
+                                       IntPtr security);
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern bool SetThreadDesktop(IntPtr desktop);
+    static void Assert(bool ok, string label) {
+        if (!ok)
+            throw new Exception(label);
+        Console.WriteLine("ok - " + label);
+    }
+    static bool Isolate() {
         // Ephemeral private window station. Never run clipboard tests against the interactive desktop.
-        var station=CreateWindowStation("OmniTests"+Guid.NewGuid().ToString("N"),0,0x37,IntPtr.Zero);
-        if(station==IntPtr.Zero){Console.WriteLine("Create station error: "+Marshal.GetLastWin32Error());return false;}
-        if(!SetProcessWindowStation(station)){
-            Console.WriteLine("Station error: "+Marshal.GetLastWin32Error());return false;
+        var station = CreateWindowStation("OmniTests" + Guid.NewGuid().ToString("N"), 0, 0x37, IntPtr.Zero);
+        if (station == IntPtr.Zero) {
+            Console.WriteLine("Create station error: " + Marshal.GetLastWin32Error());
+            return false;
         }
-        var desktop=CreateDesktop("Test",IntPtr.Zero,IntPtr.Zero,0,0xC3,IntPtr.Zero);
-        if(desktop==IntPtr.Zero || !SetThreadDesktop(desktop)){
-            Console.WriteLine("Desktop error: "+Marshal.GetLastWin32Error());return false;
+        if (!SetProcessWindowStation(station)) {
+            Console.WriteLine("Station error: " + Marshal.GetLastWin32Error());
+            return false;
+        }
+        var desktop = CreateDesktop("Test", IntPtr.Zero, IntPtr.Zero, 0, 0xC3, IntPtr.Zero);
+        if (desktop == IntPtr.Zero || !SetThreadDesktop(desktop)) {
+            Console.WriteLine("Desktop error: " + Marshal.GetLastWin32Error());
+            return false;
         }
         return true;
     }
-    static void CheckLayout(){
-        var area=DesktopPicker.RegionFor(new Point(180,95),new Point(-30,45),new Rectangle(0,0,120,100));
-        Assert(area==new Rectangle(0,45,120,50),"Reverse drag and clipping");
-        var grid=OcrLayout.Detect(new[]{
-            new OcrLayout.Word("Item",0,0,43,14),new OcrLayout.Word("Qty",180,0,30,14),new OcrLayout.Word("Price",310,0,48,14),
-            new OcrLayout.Word("Cake",1,36,40,14),new OcrLayout.Word("3",180,37,8,14),new OcrLayout.Word("$20",311,36,32,14),
-            new OcrLayout.Word("Black",0,70,45,13),new OcrLayout.Word("tea",50,70,25,13),new OcrLayout.Word("$5",310,70,23,14)
-        });
-        Assert(grid!=null && grid.Length==3 && grid[2][0]=="Black tea" && grid[2][1]=="" && grid[2][2]=="$5","OCR grid with empty cell");
-        var prose=OcrLayout.Detect(new[]{
-            new OcrLayout.Word("Some",0,0,44,14),new OcrLayout.Word("words",50,0,52,14),
-            new OcrLayout.Word("A",0,30,10,14),new OcrLayout.Word("line",14,30,32,14)
-        });
-        Assert(prose==null,"No grid for prose");
+    static void CheckLayout() {
+        var area =
+            DesktopPicker.RegionFor(new Point(180, 95), new Point(-30, 45), new Rectangle(0, 0, 120, 100));
+        Assert(area == new Rectangle(0, 45, 120, 50), "Reverse drag and clipping");
+        var grid = OcrLayout.Detect(
+            new[] { new OcrLayout.Word("Item", 0, 0, 43, 14), new OcrLayout.Word("Qty", 180, 0, 30, 14),
+                    new OcrLayout.Word("Price", 310, 0, 48, 14), new OcrLayout.Word("Cake", 1, 36, 40, 14),
+                    new OcrLayout.Word("3", 180, 37, 8, 14), new OcrLayout.Word("$20", 311, 36, 32, 14),
+                    new OcrLayout.Word("Black", 0, 70, 45, 13), new OcrLayout.Word("tea", 50, 70, 25, 13),
+                    new OcrLayout.Word("$5", 310, 70, 23, 14) });
+        Assert(grid != null && grid.Length == 3 && grid[2][0] == "Black tea" && grid[2][1] == "" &&
+                   grid[2][2] == "$5",
+               "OCR grid with empty cell");
+        var prose = OcrLayout.Detect(
+            new[] { new OcrLayout.Word("Some", 0, 0, 44, 14), new OcrLayout.Word("words", 50, 0, 52, 14),
+                    new OcrLayout.Word("A", 0, 30, 10, 14), new OcrLayout.Word("line", 14, 30, 32, 14) });
+        Assert(prose == null, "No grid for prose");
     }
-    static void RenderUI(Form form,string name){
-        using(var surface=new Panel{Size=form.ClientSize,BackColor=form.BackColor,Font=form.Font}){
+    static void RenderUI(Form form, string name) {
+        using (var surface =
+                   new Panel { Size = form.ClientSize, BackColor = form.BackColor, Font = form.Font }) {
             surface.Controls.AddRange(form.Controls.Cast<Control>().ToArray());
             surface.CreateControl();
-            using(var bitmap=new Bitmap(surface.Width,surface.Height)){
-                surface.DrawToBitmap(bitmap,new Rectangle(0,0,surface.Width,surface.Height));
-                bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,name),ImageFormat.Png);
+            using (var bitmap = new Bitmap(surface.Width, surface.Height)) {
+                surface.DrawToBitmap(bitmap, new Rectangle(0, 0, surface.Width, surface.Height));
+                bitmap.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name), ImageFormat.Png);
             }
         }
     }
     [STAThread]
-    static int Main(){
-        bool hosted=Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
-            Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")=="github-hosted" &&
-            Environment.GetEnvironmentVariable("OMNICOPY_DISPOSABLE_CLIPBOARD")=="yes";
-        bool isolated=hosted || Isolate();
-        string cache=Path.Combine(Path.GetTempPath(),"omni-tests-"+Guid.NewGuid().ToString("N"));
-        try{
-            if(Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER")=="yes"){
+    static int Main() {
+        bool hosted = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
+                      Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted" &&
+                      Environment.GetEnvironmentVariable("OMNICOPY_DISPOSABLE_CLIPBOARD") == "yes";
+        bool isolated = hosted || Isolate();
+        string cache = Path.Combine(Path.GetTempPath(), "omni-tests-" + Guid.NewGuid().ToString("N"));
+        try {
+            if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER") == "yes") {
                 Application.EnableVisualStyles();
-                using(var form=new Setup()) RenderUI(form,"setup.png");
+                using (var form = new Setup()) RenderUI(form, "setup.png");
             }
             CheckLayout();
-            if(hosted){
-                string executable=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"OmniCopy.exe");
+            if (hosted) {
+                string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OmniCopy.exe");
                 Setup.InstallFrom(executable);
-                Assert(File.Exists(Program.Installed)&&File.Exists(Path.Combine(Program.Addon,"manifest.json")),"Native packaged install");
-                foreach(string browser in Program.Browsers)
-                    using(var key=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Setup.RegistryPath(browser)))
-                        Assert(key!=null&&File.Exists((string)key.GetValue("")),"Registered "+browser);
+                Assert(File.Exists(Program.Installed) &&
+                           File.Exists(Path.Combine(Program.Addon, "manifest.json")),
+                       "Native packaged install");
+                foreach (string browser in Program.Browsers)
+                    using (var key =
+                               Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Setup.RegistryPath(browser)))
+                        Assert(key != null && File.Exists((string)key.GetValue("")), "Registered " + browser);
                 Setup.Unregister();
-                foreach(string browser in Program.Browsers)
-                    using(var key=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Setup.RegistryPath(browser)))
-                        Assert(key==null,"Unregistered "+browser);
+                foreach (string browser in Program.Browsers)
+                    using (var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                               Setup.RegistryPath(browser))) Assert(key == null, "Unregistered " + browser);
                 Setup.InstallFrom(executable);
             }
-            if(Environment.GetEnvironmentVariable("OMNICOPY_TEST_OCR")=="yes"){
-                using(var sampleImage=new Bitmap(800,145))
-                using(var pen=Graphics.FromImage(sampleImage))
-                using(var encoded=new MemoryStream())
-                using(var typeface=new Font("Microsoft YaHei UI",28)){
+            if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_OCR") == "yes") {
+                using (var sampleImage = new Bitmap(800, 145)) using (
+                    var pen = Graphics.FromImage(
+                        sampleImage)) using (var encoded =
+                                                 new MemoryStream()) using (var typeface =
+                                                                                new Font("Microsoft YaHei UI",
+                                                                                         28)) {
                     pen.Clear(Color.White);
-                    pen.DrawString("OmniCopy 2026",typeface,Brushes.Black,12,4);
-                    pen.DrawString("测试文字识别",typeface,Brushes.Black,12,64);
-                    sampleImage.Save(encoded,ImageFormat.Png);
-                    var task=System.Threading.Tasks.Task.Run(()=>Recognition.Read(encoded.ToArray(),"zh"));
-                    if(!task.Wait(TimeSpan.FromSeconds(10)))throw new TimeoutException();
-                    Console.WriteLine("Recognized: "+task.Result);
-                    Assert(task.Result.Contains("2026"),"OCR digits");
-                    Assert(task.Result.Contains("文字识别"),"OCR Chinese");
-                    using(var label=new Font("Microsoft YaHei UI",19)){
+                    pen.DrawString("OmniCopy 2026", typeface, Brushes.Black, 12, 4);
+                    pen.DrawString("测试文字识别", typeface, Brushes.Black, 12, 64);
+                    sampleImage.Save(encoded, ImageFormat.Png);
+                    var task = System.Threading.Tasks.Task.Run(() => Recognition.Read(encoded.ToArray(), "zh"));
+                    if (!task.Wait(TimeSpan.FromSeconds(10)))
+                        throw new TimeoutException();
+                    Console.WriteLine("Recognized: " + task.Result);
+                    Assert(task.Result.Contains("2026"), "OCR digits");
+                    Assert(task.Result.Contains("文字识别"), "OCR Chinese");
+                    using (var label = new Font("Microsoft YaHei UI", 19)) {
                         pen.Clear(Color.White);
-                        for(int i=0;i<3;i++){
-                            pen.DrawString(new[]{"项目","海报","画册"}[i],label,Brushes.Black,38,6+i*44);
-                            pen.DrawString(new[]{"数量","25","50"}[i],label,Brushes.Black,324,6+i*44);
-                            pen.DrawString(new[]{"单价","12","39"}[i],label,Brushes.Black,636,6+i*44);
+                        for (int i = 0; i < 3; i++) {
+                            pen.DrawString(new[] { "项目", "海报", "画册" }[i], label, Brushes.Black, 38,
+                                           6 + i * 44);
+                            pen.DrawString(new[] { "数量", "25", "50" }[i], label, Brushes.Black, 324,
+                                           6 + i * 44);
+                            pen.DrawString(new[] { "单价", "12", "39" }[i], label, Brushes.Black, 636,
+                                           6 + i * 44);
                         }
                     }
-                    using(var img=new MemoryStream()){
-                        sampleImage.Save(img,ImageFormat.Png);
-                        var reading=System.Threading.Tasks.Task.Run(()=>Recognition.Analyze(img.ToArray(),"zh")).Result;
+                    using (var img = new MemoryStream()) {
+                        sampleImage.Save(img, ImageFormat.Png);
+                        var reading =
+                            System.Threading.Tasks.Task.Run(() => Recognition.Analyze(img.ToArray(), "zh"))
+                                .Result;
                         Console.WriteLine(reading.Text);
-                        Console.WriteLine(reading.Rows==null?"No grid":string.Join(" / ",reading.Rows.Select(row=>string.Join(",",row))));
-                        Assert(reading.Rows!=null&&reading.Rows.Length==3&&reading.Rows[1][1]=="25"&&reading.Rows[2][2]=="39","Real local OCR 3x3 alignment");
-                        if(Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER")=="yes"){
-                            using(var form=new DesktopResult(sampleImage)){
+                        Console.WriteLine(
+                            reading.Rows == null
+                                ? "No grid"
+                                : string.Join(" / ", reading.Rows.Select(row => string.Join(",", row))));
+                        Assert(reading.Rows != null && reading.Rows.Length == 3 && reading.Rows[1][1] == "25" &&
+                                   reading.Rows[2][2] == "39",
+                               "Real local OCR 3x3 alignment");
+                        if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER") == "yes") {
+                            using (var form = new DesktopResult(sampleImage)) {
                                 form.Apply(reading);
-                                RenderUI(form,"desktop.png");
+                                RenderUI(form, "desktop.png");
                             }
                         }
                     }
                 }
             }
-            string unpack=Path.Combine(cache,"test extension");
-            Assert(Program.Unpack(unpack)==11 && File.Exists(Path.Combine(unpack,"icons","48.png")) &&
-                File.ReadAllText(Path.Combine(unpack,"manifest.json")).Contains("OmniCopy"),"Embedded extension extraction");
-            Assert(Routing.Choose("EXCEL","")==Kind.Sheet && Routing.Choose("et","")==Kind.Sheet,"Excel and WPS");
-            Assert(Routing.Choose("explorer","CabinetWClass")==Kind.Files && Routing.Choose("explorer","Shell_TrayWnd")==Kind.Picture,"Explorer and taskbar");
-            Assert(Routing.Choose("Weixin","")==Kind.Picture && Routing.Choose("notepad","")==Kind.Text,"Chat and text");
-            Assert(Routing.Cell("\t=42")=="'=42" && Routing.Cell("-2.05")=="-2.05","Spreadsheet safety");
-            var sample=new byte[]{3,0,0,0,7,8,9};
-            Assert(NativeSession.ReadFrame(new MemoryStream(sample)).SequenceEqual(new byte[]{7,8,9}),"Native framing");
-            bool rejected=false;
-            try{NativeSession.ReadFrame(new MemoryStream(new byte[]{255,255,255,127}));}catch(InvalidDataException){rejected=true;}
-            Assert(rejected,"Oversized frame rejected");
-            var data=new MemoryStream();
-            using(var bitmap=new Bitmap(8,6)){bitmap.SetPixel(1,1,Color.Blue);bitmap.Save(data,ImageFormat.Png);}
-            string url="data:image/png;base64,"+Convert.ToBase64String(data.ToArray());
-            var payload=new Packet{id=1,shot=url,text="你好 👋",images=new[]{url,url},names=new[]{"01-海报.png","../other.png"},rows=new[]{new[]{"书名","价格"},new[]{"蓝色","8"}}};
-            string json=Program.Json().Serialize(payload);
-            using(var s=new Selection(Program.Json().Deserialize<Packet>(json),cache)){
-                Assert(s.Files[0].EndsWith("-01-海报.png") && Path.GetDirectoryName(s.Files[1])==Path.GetDirectoryName(s.Files[0]),"Descriptive filenames stay in the cache");
-                uint fmt;
-                var bits=Clip.Pack(s,Kind.Picture,out fmt);
-                Assert(fmt==8&&BitConverter.ToInt32(bits,4)==8,"CF_DIB width");
-                var files=Clip.Pack(s,Kind.Files,out fmt);
-                Assert(fmt==15 && files[16]==1 && File.Exists(s.Files[0]) && Encoding.Unicode.GetString(files,20,files.Length-20).EndsWith("\0\0",StringComparison.Ordinal),"Unicode file drop");
-                Assert(s.Sheet=="书名\t价格\r\n蓝色\t8","TSV delimiters");
-                if(isolated)LiveClipboard(s);
-                else Console.WriteLine("SKIP - private station unavailable. No clipboard access.");
+            string unpack = Path.Combine(cache, "test extension");
+            Assert(Program.Unpack(unpack) == 11 && File.Exists(Path.Combine(unpack, "icons", "48.png")) &&
+                       File.ReadAllText(Path.Combine(unpack, "manifest.json")).Contains("OmniCopy"),
+                   "Embedded extension extraction");
+            Assert(Routing.Choose("EXCEL", "") == Kind.Sheet && Routing.Choose("et", "") == Kind.Sheet,
+                   "Excel and WPS");
+            Assert(Routing.Choose("explorer", "CabinetWClass") == Kind.Files &&
+                       Routing.Choose("explorer", "Shell_TrayWnd") == Kind.Picture,
+                   "Explorer and taskbar");
+            Assert(Routing.Choose("Weixin", "") == Kind.Picture && Routing.Choose("notepad", "") == Kind.Text,
+                   "Chat and text");
+            Assert(Routing.Cell("\t=42") == "'=42" && Routing.Cell("-2.05") == "-2.05", "Spreadsheet safety");
+            var sample = new byte[] { 3, 0, 0, 0, 7, 8, 9 };
+            Assert(NativeSession.ReadFrame(new MemoryStream(sample)).SequenceEqual(new byte[] { 7, 8, 9 }),
+                   "Native framing");
+            bool rejected = false;
+            try {
+                NativeSession.ReadFrame(new MemoryStream(new byte[] { 255, 255, 255, 127 }));
+            } catch (InvalidDataException) {
+                rejected = true;
             }
-            payload.images=new string[0];
-            using(var s=new Selection(payload,cache)){Assert(s.Files.Count==1,"Picture fallback");}
-            payload.shot="bad";rejected=false;
-            try{using(var s=new Selection(payload,cache)){} }catch(InvalidDataException){rejected=true;}
-            Assert(rejected,"Bad image rejected");
+            Assert(rejected, "Oversized frame rejected");
+            var data = new MemoryStream();
+            using (var bitmap = new Bitmap(8, 6)) {
+                bitmap.SetPixel(1, 1, Color.Blue);
+                bitmap.Save(data, ImageFormat.Png);
+            }
+            string url = "data:image/png;base64," + Convert.ToBase64String(data.ToArray());
+            var payload = new Packet { id = 1,
+                                       shot = url,
+                                       text = "你好 👋",
+                                       images = new[] { url, url },
+                                       names = new[] { "01-海报.png", "../other.png" },
+                                       rows = new[] { new[] { "书名", "价格" }, new[] { "蓝色", "8" } } };
+            string json = Program.Json().Serialize(payload);
+            using (var s = new Selection(Program.Json().Deserialize<Packet>(json), cache)) {
+                Assert(s.Files[0].EndsWith("-01-海报.png") &&
+                           Path.GetDirectoryName(s.Files[1]) == Path.GetDirectoryName(s.Files[0]),
+                       "Descriptive filenames stay in the cache");
+                uint fmt;
+                var bits = Clip.Pack(s, Kind.Picture, out fmt);
+                Assert(fmt == 8 && BitConverter.ToInt32(bits, 4) == 8, "CF_DIB width");
+                var files = Clip.Pack(s, Kind.Files, out fmt);
+                Assert(fmt == 15 && files[16] == 1 && File.Exists(s.Files[0]) &&
+                           Encoding.Unicode.GetString(files, 20, files.Length - 20)
+                               .EndsWith("\0\0", StringComparison.Ordinal),
+                       "Unicode file drop");
+                Assert(s.Sheet == "书名\t价格\r\n蓝色\t8", "TSV delimiters");
+                if (isolated)
+                    LiveClipboard(s);
+                else
+                    Console.WriteLine("SKIP - private station unavailable. No clipboard access.");
+            }
+            payload.images = new string[0];
+            using (var s = new Selection(payload, cache)) {
+                Assert(s.Files.Count == 1, "Picture fallback");
+            }
+            payload.shot = "bad";
+            rejected = false;
+            try {
+                using (var s = new Selection(payload, cache)) {}
+            } catch (InvalidDataException) {
+                rejected = true;
+            }
+            Assert(rejected, "Bad image rejected");
             return 0;
-        }catch(Exception e){Console.Error.WriteLine(e);return 1;}
-        finally{
-            if(Directory.Exists(cache) && Path.GetFileName(cache).StartsWith("omni-tests-") && Path.GetDirectoryName(Path.GetFullPath(cache))==Path.GetTempPath().TrimEnd('\\'))
-                Directory.Delete(cache,true);
+        } catch (Exception e) {
+            Console.Error.WriteLine(e);
+            return 1;
+        } finally {
+            if (Directory.Exists(cache) && Path.GetFileName(cache).StartsWith("omni-tests-") &&
+                Path.GetDirectoryName(Path.GetFullPath(cache)) == Path.GetTempPath().TrimEnd('\\'))
+                Directory.Delete(cache, true);
         }
     }
-    static void LiveClipboard(Selection s){
-        using(var ui=new Control()){
-            uint seq=Clip.Put(ui.Handle,s,Kind.Sheet,null);
-            Assert(seq!=0 && Clipboard.GetText()==s.Sheet,"Isolated clipboard: Unicode table");
-            Assert(Clipboard.ContainsData("ExcludeClipboardContentFromMonitorProcessing"),"Exclude smart clipboard from Windows history");
-            seq=Clip.Put(ui.Handle,s,Kind.Files,seq);
-            Console.WriteLine("File sequence={0} now={1}, paths={2}",seq,Clip.GetClipboardSequenceNumber(),Clipboard.GetFileDropList().Count);
-            Assert(seq!=0 && Clipboard.GetFileDropList().Count==2,"Isolated clipboard: file list");
-            seq=Clip.Put(ui.Handle,s,Kind.Picture,seq);
-            using(var picture=Clipboard.GetImage()){Assert(seq!=0 && picture!=null && picture.Height==6,"Isolated clipboard: real bitmap");}
-            seq=Clip.Put(ui.Handle,s,Kind.Text,seq);
-            Assert(seq!=0 && Clipboard.GetText()==s.Plain,"Isolated clipboard: plain text");
+    static void LiveClipboard(Selection s) {
+        using (var ui = new Control()) {
+            uint seq = Clip.Put(ui.Handle, s, Kind.Sheet, null);
+            Assert(seq != 0 && Clipboard.GetText() == s.Sheet, "Isolated clipboard: Unicode table");
+            Assert(Clipboard.ContainsData("ExcludeClipboardContentFromMonitorProcessing"),
+                   "Exclude smart clipboard from Windows history");
+            seq = Clip.Put(ui.Handle, s, Kind.Files, seq);
+            Console.WriteLine("File sequence={0} now={1}, paths={2}", seq, Clip.GetClipboardSequenceNumber(),
+                              Clipboard.GetFileDropList().Count);
+            Assert(seq != 0 && Clipboard.GetFileDropList().Count == 2, "Isolated clipboard: file list");
+            seq = Clip.Put(ui.Handle, s, Kind.Picture, seq);
+            using (var picture = Clipboard.GetImage()) {
+                Assert(seq != 0 && picture != null && picture.Height == 6, "Isolated clipboard: real bitmap");
+            }
+            seq = Clip.Put(ui.Handle, s, Kind.Text, seq);
+            Assert(seq != 0 && Clipboard.GetText() == s.Plain, "Isolated clipboard: plain text");
             Clipboard.SetText("new content");
-            Assert(Clip.Put(ui.Handle,s,Kind.Sheet,seq)==0 && Clipboard.GetText()=="new content","External clipboard changes win");
+            Assert(Clip.Put(ui.Handle, s, Kind.Sheet, seq) == 0 && Clipboard.GetText() == "new content",
+                   "External clipboard changes win");
         }
     }
 }

@@ -1,0 +1,27 @@
+OmniCopy 万能框选 · Windows 公开测试版 0.1.0
+https://github.com/Foamfish01/OmniCopy
+本包已经内置浏览器扩展，无需重复下载。建议使用 Windows 10/11 x64 与 .NET Framework 4.8。
+
+首次使用
+解压后双击 OmniCopy.exe。程序未代码签名，请核对 GitHub 发布页的 SHA256SUMS.txt。
+请保留这份程序，以便以后启用桌面框选或卸载助手。
+
+只需从 PDF、图片或聊天窗口里取字
+点「开始框选」，拖动选择桌面区域，松开后可复制截图或文字。检测到简单表格时，可双击单元格校对并复制表格。
+可勾选 Ctrl + Alt + X 并最小化助手，关闭窗口后快捷键失效。无需安装。按 Esc 取消。
+本机文字识别需要 Windows 对应语言的 OCR 组件。小字、混合语言、复杂表格可能识别错误。
+
+在浏览器中使用全部功能
+1. 点「安装助手」。助手将扩展和通信程序安装到当前用户的 %LocalAppData%\OmniCopy，无需管理员权限。
+2. 在 Chrome 地址栏打开 chrome://extensions/ 或在 Edge 打开 edge://extensions/，开启开发人员模式。
+3. 回到助手点「复制扩展路径」。在浏览器点「加载已解压的扩展」，在文件夹地址栏粘贴路径，打开并选定此目录。
+4. 打开 https://foamfish01.github.io/OmniCopy/ ，按 Alt + Shift + X 或点击扩展图标，框选三张海报试试。
+5. 点「智能粘贴」，或按住 Ctrl 松开鼠标。看到就绪提示后切换到目标窗口，稍候按 Ctrl + V。
+   Excel / WPS 表格接收制表符数据，资源管理器接收 PNG 文件，记事本接收文字，其他应用默认使用截图。
+
+注意事项
+智能粘贴会覆盖当前剪贴板。复制新内容、双击托盘图标、浏览器断开或 10 分钟到期都会结束切换。
+图片暂存在 %LocalAppData%\OmniCopy\Cache，之后使用智能粘贴时会尝试清理超过 24 小时的缓存。
+更新时退出智能粘贴，运行新版程序，点「更新 / 修复」，在浏览器重新加载扩展。
+移除时退出智能粘贴，运行本程序点「卸载助手」，在浏览器移除扩展，最后可删除 %LocalAppData%\OmniCopy。
+请在分享前检查数据和链接。隐私说明见 https://foamfish01.github.io/OmniCopy/privacy.html

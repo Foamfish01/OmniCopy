@@ -1,0 +1,14 @@
+OmniCopy 万能框选 · 独立扩展公开测试版 0.1.0
+https://github.com/Foamfish01/OmniCopy
+
+1. 将 ZIP 解压到长期保留的位置。请不要在 ZIP 中直接打开。
+2. 在 Chrome 打开 chrome://extensions/ 或在 Edge 打开 edge://extensions/，开启开发人员模式。
+3. 选择「加载已解压的扩展」，选中本包内含 manifest.json 的 extension 文件夹。
+4. 打开 https://foamfish01.github.io/OmniCopy/ ，按 Alt + Shift + X 或点击扩展图标，框选海报。
+5. 切换预览，校对表格或文字，按需复制或导出。按 Esc 退出。浏览器设置和内置 PDF 等页面受限。
+6. 可在扩展管理页打开「扩展程序选项」阅读使用指南。更新时替换文件并重新加载，卸载时移除扩展再删除文件夹。
+
+仅需直接复制或导出时，不用安装 Windows 助手。
+要按窗口智能粘贴或识别图片里的文字和简单表格，请下载 Windows 版，运行 OmniCopy.exe 点「安装助手」。
+如已加载此扩展，无需再次加载。请在扩展选项中点「测试连接」。
+隐私说明见 https://foamfish01.github.io/OmniCopy/privacy.html

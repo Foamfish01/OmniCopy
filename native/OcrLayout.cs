@@ -7,7 +7,10 @@ namespace OmniCopy {
     internal sealed class Reading {
         internal readonly string Text;
         internal readonly string[][] Rows;
-        internal Reading(string text, string[][] rows) { Text = text; Rows = rows; }
+        internal Reading(string text, string[][] rows) {
+            Text = text;
+            Rows = rows;
+        }
     }
 
     // Rebuild simple, horizontally aligned tables from Windows OCR word bounds.
@@ -39,11 +42,13 @@ namespace OmniCopy {
                     cells.Add(new Word(Join(string.Join(" ", parts)), start, 0, right - start, 0));
                     parts.Clear();
                 }
-                if (parts.Count == 0) start = word.Left;
+                if (parts.Count == 0)
+                    start = word.Left;
                 if (parts.Count > 0 && word.Left - right < gap * 0.25 &&
                     Regex.IsMatch(parts.Last(), @"^\d+$") && Regex.IsMatch(word.Value, @"^\d+$"))
                     parts[parts.Count - 1] += word.Value;
-                else parts.Add(word.Value);
+                else
+                    parts.Add(word.Value);
                 right = word.Right;
             }
             if (parts.Count > 0)
@@ -52,8 +57,10 @@ namespace OmniCopy {
         }
 
         internal static string[][] Detect(IEnumerable<Word> source) {
-            var words = source.Where(w => w.Height > 0 && !string.IsNullOrWhiteSpace(w.Value)).Take(4001).ToList();
-            if (words.Count < 4 || words.Count > 4000) return null;
+            var words =
+                source.Where(w => w.Height > 0 && !string.IsNullOrWhiteSpace(w.Value)).Take(4001).ToList();
+            if (words.Count < 4 || words.Count > 4000)
+                return null;
             double unit = words.Select(w => w.Height).OrderBy(h => h).ElementAt(words.Count / 2);
             var lines = new List<List<Word>>();
             foreach (var word in words.OrderBy(w => w.Middle)) {
@@ -63,11 +70,17 @@ namespace OmniCopy {
             }
             var rows = lines.Select(line => Cells(line, unit * 1.4)).ToList();
             var multi = rows.Where(r => r.Count > 1).ToList();
-            if (multi.Count < 2 || multi.Count < rows.Count * 0.6) return null;
+            if (multi.Count < 2 || multi.Count < rows.Count * 0.6)
+                return null;
 
             // Pick a representative row, then require a majority of rows to align.
-            int width = multi.GroupBy(r => r.Count).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).First().Key;
-            if (width > 30) return null;
+            int width = multi.GroupBy(r => r.Count)
+                            .OrderByDescending(g => g.Count())
+                            .ThenByDescending(g => g.Key)
+                            .First()
+                            .Key;
+            if (width > 30)
+                return null;
             var template = multi.First(r => r.Count == width);
             var result = new List<string[]>();
             int confident = 0;
@@ -79,16 +92,23 @@ namespace OmniCopy {
                     int index = 0;
                     double min = double.MaxValue;
                     for (int i = 0; i < width; i++) {
-                        double error = Math.Min(Math.Abs(template[i].Left - cell.Left), Math.Abs(template[i].Right - cell.Right));
-                        error = Math.Min(error, Math.Abs(template[i].Left + template[i].Right - cell.Left - cell.Right) / 2);
-                        if (error < min) { min = error; index = i; }
+                        double error = Math.Min(Math.Abs(template[i].Left - cell.Left),
+                                                Math.Abs(template[i].Right - cell.Right));
+                        error = Math.Min(
+                            error, Math.Abs(template[i].Left + template[i].Right - cell.Left - cell.Right) / 2);
+                        if (error < min) {
+                            min = error;
+                            index = i;
+                        }
                     }
-                    if (min > unit * 1.5 || index <= last) aligned = false;
+                    if (min > unit * 1.5 || index <= last)
+                        aligned = false;
                     index = Math.Max(index, last);
                     cells[index] = (cells[index] + " " + cell.Value).Trim();
                     last = index;
                 }
-                if (aligned && line.Count >= 2) confident++;
+                if (aligned && line.Count >= 2)
+                    confident++;
                 result.Add(cells);
             }
             return confident >= 2 && confident >= rows.Count * 0.6 ? result.ToArray() : null;

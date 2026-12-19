@@ -1,0 +1,8 @@
+BasedOnStyle: Microsoft
+Language: CSharp
+NamespaceIndentation: All
+ColumnLimit: 112
+BreakBeforeBraces: Attach
+SortIncludes: Never
+AllowShortFunctionsOnASingleLine: Empty
+SpaceAfterCStyleCast: false
