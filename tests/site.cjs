@@ -58,7 +58,8 @@ async function main() {
         );
       }
     }
-    for (const view of ['setup', 'desktop']) {
+    assert.equal(await p.locator('.try-studio').getAttribute('href'), 'studio.html#sample');
+    for (const view of ['setup', 'desktop', 'markup', 'scroll', 'collection', 'batch']) {
       await p.click('[data-screen="' + view + '"]');
       await p.locator('#native-view').evaluate((img) => img.decode());
       assert.equal(
@@ -70,6 +71,8 @@ async function main() {
       );
       assert.ok(await p.locator('#native-view').evaluate((img) => img.naturalWidth >= 1080));
     }
+    await p.keyboard.press('ArrowDown');
+    assert.equal(await p.locator('[data-screen=collection]').getAttribute('aria-pressed'), 'true');
     await p.click('#watch');
     await p.waitForFunction(() => document.querySelector('video').currentTime > 0.05, null, {
       timeout: 12000,

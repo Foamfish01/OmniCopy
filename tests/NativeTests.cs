@@ -92,6 +92,7 @@ internal class NativeTests {
                                                                              Color.White, 30f)) {
                 canvas.FillRectangle(brush, bounds);
             }
+            var screenPixel = screen.GetPixel(500, 370);
             using (var picker = new DesktopPicker(screen, bounds)) using (
                 var actual = Graphics.FromImage(view)) using (var expected = Graphics.FromImage(reference)) {
                 var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -123,6 +124,10 @@ internal class NativeTests {
                     actual.ResetClip();
                     set("hasFrame", false);
                     paint.Invoke(picker, new object[] { new PaintEventArgs(expected, bounds) });
+                    if (point == new Point(631, 456))
+                        Assert(view.GetPixel(500, 370).A == 255 &&
+                                   view.GetPixel(500, 370).ToArgb() == screenPixel.ToArgb(),
+                               "Picker preserves opaque RGB in the selected area");
                     using (var a = new MemoryStream()) using (var b = new MemoryStream()) {
                         view.Save(a, ImageFormat.Bmp);
                         reference.Save(b, ImageFormat.Bmp);
@@ -190,11 +195,16 @@ internal class NativeTests {
         }
     }
     [STAThread]
-    static int Main() {
+    static int Main(string[] args) {
+        if (args.Length == 1 && args[0] == "--bench") {
+            PickerBenchmark.Run();
+            return 0;
+        }
         bool hosted = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
                       Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted" &&
                       Environment.GetEnvironmentVariable("OMNICOPY_DISPOSABLE_CLIPBOARD") == "yes";
         bool isolated = hosted || Isolate();
+        Program.PrepareGraphics();
         string cache = Path.Combine(Path.GetTempPath(), "omni-tests-" + Guid.NewGuid().ToString("N"));
         try {
             if (Environment.GetEnvironmentVariable("OMNICOPY_TEST_RENDER") == "yes") {
@@ -206,6 +216,8 @@ internal class NativeTests {
                 home.Window.Close();
             }
             CheckLayout();
+            FlowTests.Run();
+            BatchTests.Run();
             CheckDirtyRegions();
             if (hosted) {
                 CheckPicker();
@@ -289,6 +301,9 @@ internal class NativeTests {
                                     Assert(raw.Rows != null && raw.Rows.SelectMany(r => r).SequenceEqual(
                                                                    reading.Rows.SelectMany(r => r)),
                                            "Raw pixel OCR matches PNG");
+                                    var redaction = new PhotoEdits(sourceBitmap);
+                                    Assert(redaction.MaskMatches(raw, "海报") == 1,
+                                           "Find and redact a real OCR keyword at this DPI");
                                     form.Apply(raw);
                                     if (dpiScale == 2)
                                         RenderUI(form, "desktop");
@@ -310,7 +325,11 @@ internal class NativeTests {
                 }
             }
             string unpack = Path.Combine(cache, "test extension");
-            Assert(Program.Unpack(unpack) == 12 && File.Exists(Path.Combine(unpack, "icons", "48.png")) &&
+            Assert(Program.Unpack(unpack) == 16 && File.Exists(Path.Combine(unpack, "icons", "48.png")) &&
+                       File.Exists(Path.Combine(unpack, "scroll.js")) &&
+                       File.Exists(Path.Combine(unpack, "shelf.js")) &&
+                       File.Exists(Path.Combine(unpack, "collection.js")) &&
+                       File.Exists(Path.Combine(unpack, "collection.html")) &&
                        File.ReadAllText(Path.Combine(unpack, "manifest.json")).Contains("OmniCopy"),
                    "Embedded extension extraction");
             Assert(Routing.Choose("EXCEL", "") == Kind.Sheet && Routing.Choose("et", "") == Kind.Sheet,

@@ -1,5 +1,6 @@
 using System;
 using System.Data;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,29 +10,36 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Bitmap = System.Drawing.Bitmap;
-using Drawing = System.Drawing.Imaging;
 
 namespace OmniCopy {
     internal sealed class DesktopResult : Shell {
-        readonly BitmapSource image;
+        BitmapSource image;
+        Reading recognized;
+        internal BitmapSource Pinned { get; private set; }
+        int generation;
         readonly TextBox editor;
         readonly DataGrid grid;
         DataTable table;
         bool showTable, zoomed;
         string summary;
 
-        internal DesktopResult(Bitmap source) : base(true) {
-            var rect = new System.Drawing.Rectangle(0, 0, source.Width, source.Height);
-            var bits =
-                source.LockBits(rect, Drawing.ImageLockMode.ReadOnly, Drawing.PixelFormat.Format32bppRgb);
-            try {
-                image = BitmapSource.Create(rect.Width, rect.Height, 96, 96, PixelFormats.Bgr32, null,
-                                            bits.Scan0, bits.Stride * rect.Height, bits.Stride);
-                image.Freeze();
-            } finally {
-                source.UnlockBits(bits);
-            }
-
+        internal DesktopResult(Bitmap source) : this(Photos.FromBitmap(source)) {}
+        internal DesktopResult(BitmapSource source) : base(true) {
+            image = source;
+            Get<StackPanel>("PhotoTools").Visibility = Visibility.Visible;
+            Window.SizeChanged += (s, e) => Get<TextBlock>("Subtitle").Visibility =
+                Window.ActualWidth < 680 ? Visibility.Collapsed : Visibility.Visible;
+            Bind("Pin", () => {
+                Pinned = image;
+                Window.Close();
+            });
+            Bind("EditPhoto", () => {
+                var tool = new Markup(Window, image, recognized);
+                if (tool.Window.ShowDialog() != true || tool.Result == null)
+                    return;
+                ReplaceImage(tool.Result);
+                ReadImage();
+            });
             Get<Image>("Shot").Source = image;
             UpdateSubtitle();
             editor = Get<TextBox>("Editor");
@@ -73,6 +81,10 @@ namespace OmniCopy {
                 string command = null;
                 if (mods == ModifierKeys.Control && e.Key == Key.S)
                     command = "Save";
+                if (mods == ModifierKeys.Control && e.Key == Key.E)
+                    command = "EditPhoto";
+                if (mods == ModifierKeys.Control && e.Key == Key.P)
+                    command = "Pin";
                 if (mods == ModifierKeys.Control && e.Key == Key.Enter)
                     command = "Copy";
                 if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.C)
@@ -86,35 +98,30 @@ namespace OmniCopy {
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             };
             Bind("Export", () => {
-                string value = CopyValue(showTable);
-                if (string.IsNullOrWhiteSpace(value)) {
+                if (!showTable && string.IsNullOrWhiteSpace(editor.Text)) {
                     Notify("没有可导出的内容。");
                     return;
                 }
-                string suffix = showTable ? "csv" : "txt";
+                string suffix = showTable ? "xlsx" : "txt";
                 var picker = new Microsoft.Win32.SaveFileDialog {
-                    Filter = showTable ? "CSV 表格|*.csv" : "文本文档|*.txt",
+                    Filter = showTable ? "Excel 工作簿|*.xlsx|CSV 表格|*.csv" : "文本文档|*.txt",
                     FileName = "OmniCopy-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "." + suffix
                 };
                 if (picker.ShowDialog(Window) != true)
                     return;
-                File.WriteAllText(picker.FileName, value, new System.Text.UTF8Encoding(true));
+                if (showTable && !string.Equals(Path.GetExtension(picker.FileName), ".csv",
+                                                StringComparison.OrdinalIgnoreCase))
+                    Workbook.Save(picker.FileName, TableRows());
+                else
+                    File.WriteAllText(picker.FileName, CopyValue(showTable),
+                                      new System.Text.UTF8Encoding(true));
                 Notify(showTable ? "表格已导出" : "文字已导出");
             });
             Bind("CopyShot", () => {
                 Clipboard.SetImage(image);
                 Notify("截图已复制");
             });
-            Bind("Save", () => {
-                var picker = new Microsoft.Win32.SaveFileDialog {
-                    Filter = "PNG 图片|*.png",
-                    FileName = "OmniCopy-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png"
-                };
-                if (picker.ShowDialog(Window) != true)
-                    return;
-                using (var stream = File.Create(picker.FileName)) Encode(stream);
-                Notify("图片已保存");
-            });
+            Bind("Save", () => Photos.Save(image, Window));
             Bind("Read", ReadImage);
             Bind("TextView", () => SwitchMode(false));
             Bind("TableView", () => SwitchMode(true));
@@ -127,7 +134,29 @@ namespace OmniCopy {
                 Clipboard.SetText(value);
                 Notify(showTable ? "已复制，可粘贴到 Excel" : "文字已复制");
             });
-            Window.ContentRendered += (s, e) => ReadImage();
+            Window.ContentRendered += (s, e) => {
+                if (generation == 0)
+                    ReadImage();
+            };
+        }
+        internal void ReplaceImage(BitmapSource edited) {
+            // A previous read may finish after a mask is applied. Never let its text
+            // (including the text editor's undo history) reappear in the active result.
+            generation++;
+            recognized = null;
+            image = edited;
+            Get<Image>("Shot").Source = image;
+            grid.CancelEdit();
+            grid.ItemsSource = null;
+            table = null;
+            editor.IsUndoEnabled = false;
+            editor.Clear();
+            editor.IsUndoEnabled = true;
+            summary = null;
+            Get<Button>("TableView").Visibility = Visibility.Collapsed;
+            Get<Button>("Read").IsEnabled = true;
+            Zoom(false);
+            SwitchMode(false);
         }
         internal void Zoom(bool full) {
             zoomed = full;
@@ -151,27 +180,25 @@ namespace OmniCopy {
                 zoomed ? "原始像素  ·  单击返回"
                        : summary ?? (image.PixelWidth + " × " + image.PixelHeight + " px");
         }
-        void Encode(Stream output) {
-            var png = new PngBitmapEncoder();
-            png.Frames.Add(BitmapFrame.Create(image));
-            png.Save(output);
+        internal IEnumerable<string[]> TableRows() {
+            grid.CommitEdit(DataGridEditingUnit.Cell, true);
+            grid.CommitEdit(DataGridEditingUnit.Row, true);
+            return table.Rows.Cast<DataRow>().Select(
+                row => row.ItemArray.Select(v => Convert.ToString(v)).ToArray());
         }
         internal string CopyValue(bool csv = false) {
             if (!showTable)
                 return editor.Text;
-            grid.CommitEdit(DataGridEditingUnit.Cell, true);
-            grid.CommitEdit(DataGridEditingUnit.Row, true);
-            return string.Join("\r\n", table.Rows.Cast<DataRow>().Select(
-                                           row => string.Join(csv ? "," : "\t", row.ItemArray.Select(v => {
-                                               string value = Routing.Cell(Convert.ToString(v));
-                                               return csv ? "\"" + value.Replace("\"", "\"\"") + "\"" : value;
-                                           }))));
+            return string.Join("\r\n", TableRows().Select(row => string.Join(csv ? "," : "\t", row.Select(v => {
+                string value = Routing.Cell(v);
+                return csv ? "\"" + value.Replace("\"", "\"\"") + "\"" : value;
+            }))));
         }
         void SwitchMode(bool rows) {
             showTable = rows;
             editor.Visibility = rows ? Visibility.Collapsed : Visibility.Visible;
             grid.Visibility = rows ? Visibility.Visible : Visibility.Collapsed;
-            Get<Button>("Export").Content = rows ? "导出 CSV" : "导出 TXT";
+            Get<Button>("Export").Content = rows ? "导出表格" : "导出 TXT";
             Get<Button>("Copy").Content = rows ? "复制表格" : "复制文字";
             foreach (string name in new[] { "TextView", "TableView" }) {
                 bool chosen = (name == "TableView") == rows;
@@ -182,6 +209,7 @@ namespace OmniCopy {
             Reveal(rows ? (FrameworkElement)grid : editor);
         }
         internal void Apply(Reading result) {
+            recognized = result;
             editor.Text = result.Text.Replace("\n", "\r\n");
             table = null;
             if (result.Rows != null) {
@@ -203,6 +231,8 @@ namespace OmniCopy {
             var read = Get<Button>("Read");
             if (!read.IsEnabled || closed)
                 return;
+            int current = ++generation;
+            var input = image;
             var language = Get<ComboBox>("Language");
             string code = new[] { "", "zh", "en" }[language.SelectedIndex];
             read.IsEnabled = language.IsEnabled = Get<Button>("Export").IsEnabled =
@@ -210,15 +240,17 @@ namespace OmniCopy {
             grid.IsReadOnly = editor.IsReadOnly = true;
             read.Content = "识别中…";
             try {
-                var result = await Task.Run(() => Recognition.ReadDesktop(image, code));
-                if (!closed)
+                var result = await Task.Run(() => Recognition.ReadDesktop(input, code));
+                if (!closed && generation == current)
                     Apply(result);
             } catch (NotSupportedException ex) {
-                Notify(ex.Message);
+                if (generation == current)
+                    Notify(ex.Message);
             } catch (Exception) {
-                Notify("识别失败，请检查 Windows OCR 语言组件或缩小选区。");
+                if (generation == current)
+                    Notify("识别失败，请检查 Windows OCR 语言组件或缩小选区。");
             } finally {
-                if (!closed) {
+                if (!closed && generation == current) {
                     read.Content = "重新识别";
                     read.IsEnabled = language.IsEnabled = Get<Button>("Export").IsEnabled =
                         Get<Button>("Copy").IsEnabled = true;

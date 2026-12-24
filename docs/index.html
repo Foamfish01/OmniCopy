@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OmniCopy 万能框选 · 网页框一次，粘贴随你选</title>
-  <meta name="description" content="在网页框一次，带走截图、表格、图片、链接和文字。Chrome 与 Edge 本地提取，搭配 Windows 助手，切到目标窗口直接粘贴。MIT 开源。">
+  <title>OmniCopy 万能框选 · 框选、识别、合并成表</title>
+  <meta name="description" content="圈出网页上的商品，跨页整理成一张表。批量识别截图和 PDF，校对后导出 Excel。也能直接用浏览器拼长图、遮住隐私。全程本机处理，MIT 开源。">
   <meta name="theme-color" content="#f8f9fc">
   <meta property="og:title" content="OmniCopy 万能框选">
   <meta property="og:description" content="框一次网页，粘贴成表格、截图或独立图片。">
@@ -28,21 +28,22 @@
 <header class="wrap">
   <a href="./" class="brand"><img width="36" height="36" alt="" src="art/icon.png">OmniCopy</a>
   <nav aria-label="主导航">
-    <a class="extra" href="#demo">在线体验</a><a href="#install">安装指南</a><a class="extra" href="#desktop">桌面框选</a>
+    <a class="extra" href="#desktop">功能实览</a><a class="extra" href="#install">安装指南</a><a href="studio.html">截图工作台</a>
     <a class="repo" href="https://github.com/Foamfish01/OmniCopy"><svg><use href="#github"/></svg>GitHub</a>
   </nav>
 </header>
 <main>
 <section class="hero wrap">
   <div class="intro">
-    <div class="version"><a href="https://github.com/Foamfish01/OmniCopy/releases/tag/v0.2.0">v0.2.0 测试版</a><button id="watch" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path fill="currentColor" stroke="none" d="M8 6.1 14 10l-6 3.9z"/></svg>看操作演示</button></div>
+    <div class="version"><a href="https://github.com/Foamfish01/OmniCopy/releases/tag/v0.3.0">v0.3.0 测试版</a><button id="watch" aria-haspopup="dialog"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><path fill="currentColor" stroke="none" d="M8 6.1 14 10l-6 3.9z"/></svg>看操作演示</button></div>
     <h1>框选一次，<br>随处粘贴。</h1>
-    <p>框选网页内容，粘到聊天窗口是截图，粘到 Excel 是表格，粘到文件夹是独立图片。</p>
+    <p>圈出网页里的商品，跨页合成一张表。拖入一叠截图或 PDF，校对后导出 Excel。</p>
     <div class="actions">
-      <a class="cta" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/OmniCopy-Windows.zip"><svg><use href="#dl"/></svg>下载 Windows 版</a>
-      <a class="link" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/OmniCopy-Extension.zip">仅下载扩展 <span>↗</span></a>
+      <a class="cta" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.3.0/OmniCopy-Windows.zip"><svg><use href="#dl"/></svg>下载 Windows 版</a>
+      <a class="link" href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.3.0/OmniCopy-Extension.zip">仅下载扩展 <span>↗</span></a>
     </div>
-    <div class="support">支持 Chrome 和 Edge　·　本机处理　·　MIT 开源</div>
+    <div class="support">Chrome / Edge　·　本机处理　·　MIT 开源</div>
+    <a class="try-studio" href="studio.html#sample"><svg><use href="#pic"/></svg>免安装试用拼长图与遮挡 <span>↗</span></a>
   </div>
   <div class="stage" id="demo" aria-label="海报商店交互示例">
     <div class="canvas">
@@ -77,15 +78,20 @@
 </dialog>
 <section class="desktop wrap" id="desktop">
   <div>
-    <span class="eyebrow">Windows 桌面框选</span>
-    <h2>图片里的表格，<br>也能粘进 Excel。</h2>
-    <p class="lede">打开 Windows 版，点「开始框选」。在 PDF 或聊天截图上划出范围，点预览就能看清原图。文字和简单表格都可编辑，再复制到 Excel，或导出 TXT、CSV。</p>
-    <p class="shortcut">免安装可用。勾选快捷键后，保持助手窗口打开，按 <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>X</kbd> 就能框选桌面。</p>
+    <span class="eyebrow">Windows 与浏览器扩展</span>
+    <h2>少抄几遍，<br>从这里开始。</h2>
+    <div class="screens" role="group" aria-label="切换功能实览">
+      <button aria-pressed="true" data-screen="batch"><b>多页 PDF 转 Excel</b><span>把图片和 PDF 一起拖进 Windows 窗口。逐页校对，导出的表格会标明文件名和页码。</span></button>
+      <button aria-pressed="false" data-screen="collection"><b>跨网页合并清单</b><span>在几个网页分别收集表格，按 Alt + Shift + C 打开收集夹。按列名对齐、去重，一次导出。</span></button>
+      <button aria-pressed="false" data-screen="scroll"><b>向下截长图</b><span>在网页中框出宽度和起始位置，点「截图」里的「向下截长图」。自动滚动拼接，完成后回到原位。</span></button>
+      <button aria-pressed="false" data-screen="markup"><b>遮住隐私再分享</b><span>在 Windows 首页粘贴图片，按 Ctrl + E 打开标注。用「查找遮挡」批量盖住姓名或号码，检查后再应用。</span></button>
+      <button aria-pressed="false" data-screen="desktop"><b>从截图里取数</b><span>框选聊天截图中的表格，直接在识别结果里修改单元格。复制到 Excel，或另存为 XLSX。</span></button>
+      <button aria-pressed="false" data-screen="setup"><b>把截图贴在屏幕上</b><span>启用 Ctrl + Alt + X 后，框选桌面时按住 Shift 松开鼠标即可置顶。按住 Ctrl 松开则直接复制。</span></button>
+    </div>
   </div>
   <figure>
-    <div class="screens"><button aria-pressed="false" data-screen="setup">开始框选</button><button aria-pressed="true" data-screen="desktop">识别结果</button></div>
-    <a id="native-original" href="art/desktop.png" target="_blank" rel="noopener" title="查看高清原图"><img id="native-view" src="art/desktop.png" width="784" height="632" alt="Windows 桌面框选把海报数量、单价等九个单元格识别成可编辑表格" loading="lazy"></a>
-    <figcaption>实机界面使用示例数据，点击可查看高清原图</figcaption>
+    <a id="native-original" href="art/batch.png" target="_blank" rel="noopener" title="查看高清原图"><img id="native-view" src="art/batch.png" width="1090" height="686" alt="Windows 批量识别窗口，按页预览 PDF 订单与识别结果" loading="lazy"></a>
+    <figcaption>使用示例文件的实际界面，点击图片查看原尺寸</figcaption>
   </figure>
 </section>
 <section class="guide" id="install">
@@ -93,7 +99,7 @@
     <h2>开始框选网页</h2>
     <p class="lede">只用扩展就能复制和导出。Windows 版还支持智能粘贴和本机文字识别。</p>
     <div class="steps">
-      <article><span>1</span><h3>准备扩展</h3><p>运行 <code>OmniCopy.exe</code>，进入「浏览器扩展」，点「安装助手」。也可直接解压并保留<a href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.2.0/OmniCopy-Extension.zip">独立扩展</a>。</p></article>
+      <article><span>1</span><h3>准备扩展</h3><p>运行 <code>OmniCopy.exe</code>，进入「浏览器扩展」，点「安装助手」。也可直接解压并保留<a href="https://github.com/Foamfish01/OmniCopy/releases/download/v0.3.0/OmniCopy-Extension.zip">独立扩展</a>。</p></article>
       <article><span>2</span><h3>加载扩展</h3><p>复制下方地址，在浏览器中打开。开启「开发人员模式」，点「加载已解压的扩展」，选择助手提供的目录或独立包内的 <code>extension</code> 文件夹。</p>
         <div class="browsers"><button data-address="edge://extensions/" aria-label="复制 Edge 扩展管理页地址"><svg><use href="#copy"/></svg>Edge 地址</button><button data-address="chrome://extensions/" aria-label="复制 Chrome 扩展管理页地址"><svg><use href="#copy"/></svg>Chrome 地址</button></div>
         <span id="address-note" role="status"></span></article>
@@ -106,8 +112,11 @@
   <h2>常见问题</h2>
   <div>
     <details><summary>要分别安装哪几个程序？</summary><p>Windows 下载包已经包含扩展。请在程序首页进入「浏览器扩展」安装或管理。点「开始框选」即可直接识别桌面内容。要提取网页链接和独立图片，需要在浏览器加载扩展。想按窗口切换粘贴格式，需要同时使用扩展与 Windows 助手。其他系统可单独下载扩展。</p></details>
-    <details><summary>我的截图会上传吗？</summary><p>扩展在你主动框选时读取当前标签页，在本机裁切和提取，不向服务器上传选区。Windows 助手会将图片暂存到当前用户的本地目录。注意系统剪贴板历史和跨设备同步可能保留副本。<a href="privacy.html">查看隐私说明</a>。</p></details>
-    <details><summary>哪些页面可以用？</summary><p>适用于普通网页的可见区域。浏览器设置、扩展商店和内置 PDF 页面受浏览器限制。视频、画布和跨域嵌入页面通常只能截图。推荐在 HTTPS 网站使用。桌面框选适用于可正常截图的窗口，受保护的内容可能显示黑屏。</p></details>
+    <details><summary>不用安装也能拼长图吗？</summary><p>打开<a href="studio.html">截图工作台</a>，粘贴或拖入多张截图。调整顺序，尝试自动去掉重叠部分，必要时手动裁边。可加纯色遮挡，再复制或下载 PNG。<a href="studio.html#sample">用三张示例图试试</a>。</p></details>
+    <details><summary>我的截图会上传吗？</summary><p>截图、识别和拼图都在本机完成。主动加入收集夹的内容会保存在浏览器本地，可随时删除。智能粘贴会暂存图片，系统剪贴板历史和跨设备同步也可能保留副本。<a href="privacy.html">查看隐私说明</a>。</p></details>
+    <details><summary>能一次处理多少页？</summary><p>Windows 版每批最多 100 页，单个文件最多 64 MB，支持 PNG、JPG、BMP 和无需密码的 PDF。识别依赖系统 OCR 语言包。建议核对订单号、小数点和跨页表头再导出。</p></details>
+    <details><summary>怎样滚动截长图？</summary><p>在普通网页中框出起始位置和宽度，打开「截图」并点「向下截长图」。保持标签页在前台，按 Esc 可以取消。上限为 16 屏、高 16000 像素或 1600 万像素，以先达到的为准。内嵌滚动区、动态加载和悬浮内容可能影响拼接，请检查成图。</p></details>
+    <details><summary>哪些页面可以用？</summary><p>适用于普通网页。浏览器设置、扩展商店和内置 PDF 页面受浏览器限制。视频、画布和跨域嵌入页面通常只能截图。推荐在 HTTPS 网站使用。桌面框选适用于可正常截图的窗口，受保护的内容可能显示黑屏。</p></details>
     <details><summary>能把图片和表格变成可编辑的内容吗？</summary><p>在「表格」页点击单元格修改，勾选需要的列，复制到 Excel 或保存成 XLSX、CSV 文件。图片里的字可以在「截图」页选语言，点「识别文字」，再校对和复制。识别功能需要 Windows 助手以及系统中可用的 OCR 语言包。对于简单、对齐的表格，若出现「识别表格」页即可编辑并导出。合并单元格和复杂版式可能错位，请核对。</p></details>
     <details><summary>表格会出错吗？图片是原图吗？</summary><p>网页中的表格会优先按单元格提取。图文卡片会根据标题、价格和周围链接推断，粘贴前请核对。图片取自页面已加载的版本，并另存为 PNG。跨域限制下会标明「屏幕裁图」，大图可能缩小。</p></details>
     <details><summary>智能粘贴会一直运行吗？</summary><p>只在启用智能粘贴的会话里切换格式。它根据前台应用切换剪贴板格式，Excel 和 WPS 表格使用制表符数据，资源管理器使用图片文件，记事本使用文字，其他应用默认使用截图。会话最多 10 分钟。无需保留多种格式时，直接用面板中的复制按钮。</p></details>

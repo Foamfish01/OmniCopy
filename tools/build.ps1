@@ -13,6 +13,8 @@ foreach($reference in @('PresentationCore','PresentationFramework','WindowsBase'
 }
 $common+='/r:System.Xaml.dll'
 $common+='/r:System.Data.dll'
+$common+='/r:System.Xml.dll'
+$common+='/r:System.IO.Compression.dll'
 $common+="/win32manifest:$root\native\app.manifest"
 # Compile the visual tree once. Loading BAML avoids runtime XAML parsing on every launch.
 $msbuild=Join-Path (Split-Path -Parent $compiler) 'MSBuild.exe'
@@ -20,7 +22,7 @@ $msbuild=Join-Path (Split-Path -Parent $compiler) 'MSBuild.exe'
 if($LASTEXITCODE -ne 0){throw "WPF compilation failed: $LASTEXITCODE"}
 $common+="/resource:$root\docs\art\prism.jpg,OmniCopy.Prism"
 $metadata=Join-Path $env:WINDIR 'System32\WinMetadata'
-foreach($part in @('Foundation','Media','Globalization','Storage','Graphics')){
+foreach($part in @('Foundation','Media','Globalization','Storage','Graphics','Data')){
     $reference=Join-Path $metadata "Windows.$part.winmd"
     $common+="/r:$reference"
 }
@@ -32,18 +34,22 @@ if(-not (Test-Path -LiteralPath $font)){throw 'Prepare MiSans first. See CONTRIB
 $fontResource=Join-Path $root '.temp/ui/OmniCopy.resources'
 $writer=[System.Resources.ResourceWriter]::new($fontResource)
 $inputFont=[IO.File]::OpenRead($font)
-$markup=[IO.File]::OpenRead((Join-Path $root '.temp/ui/Shell.baml'))
+$pages=@()
 try{
     $writer.AddResource('fonts/misans-medium.ttf',$inputFont)
-    $writer.AddResource('shell.baml',$markup)
+    foreach ($page in @('Shell','Batch','Markup')) {
+        $markup=[IO.File]::OpenRead((Join-Path $root ".temp/ui/$page.baml"))
+        $pages+=$markup
+        $writer.AddResource(($page.ToLowerInvariant()+'.baml'),$markup)
+    }
     $writer.Generate()
 }finally{
     $writer.Dispose()
-    $markup.Dispose()
+    foreach ($stream in $pages) { $stream.Dispose() }
     $inputFont.Dispose()
 }
 $addon=Join-Path $root 'extension'
-$resources=@('manifest.json','help.html','help.js','capture.js','worker.js','engine.js','zip.js','icons/16.png','icons/32.png','icons/48.png','icons/128.png')
+$resources=@('manifest.json','help.html','help.js','capture.js','worker.js','engine.js','zip.js','shelf.js','collection.html','collection.js','scroll.js','icons/16.png','icons/32.png','icons/48.png','icons/128.png')
 foreach($name in $resources){
     $file=Join-Path $addon $name
     $common+="/resource:$file,addon/$name"
@@ -56,7 +62,7 @@ if($LASTEXITCODE -ne 0){throw "Compilation failed: $LASTEXITCODE"}
 Write-Output "Built $exe"
 if($Test){
     $testExe=Join-Path $dist 'NativeTests.exe'
-    $suite=Join-Path $root 'tests\NativeTests.cs'
+    $suite=Get-ChildItem -LiteralPath (Join-Path $root 'tests') -Filter '*Tests.cs' | Select-Object -ExpandProperty FullName
     $testArgs=$common+@("/resource:$fontResource,NativeTests.g.resources",'/target:exe',"/out:$testExe",'/main:NativeTests',"/win32icon:$icon")+$source+@($suite)
     & $compiler @testArgs
     if($LASTEXITCODE -ne 0){throw "Test compilation failed: $LASTEXITCODE"}

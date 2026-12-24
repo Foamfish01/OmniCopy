@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "OmniCopy · 万能框选",
-  "version": "0.2.0",
-  "description": "框选网页，同时提取截图、表格、图片与链接。支持 Windows 智能粘贴和本地导出。",
+  "version": "0.3.0",
+  "description": "框选表格、图片、文字和链接，向下截长图，跨页合并导出 Excel，支持 Windows 智能粘贴。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnJqv+3bHBVesZ7BeXsLwvDLiGMyTxMQtw5jaySYOBpA4UcoCrTiDSLlowhETCAyhjBjnL2idqbdw7uok/U2jthYcNu7J2GhwgisOmm6CxmWVBsqw7EhIewwZ8RjkYvGdBmoNUCX+vTadk21SCEtcgwY0mhSCPsNAd1Xq8acSH9ylHruz7DTzPXWmbgLWAzMOoIvD6s+Ierx9gyy1MeqiGB81reVr1x68mNcGlHW4vtIRBGEZ35wAVP91av60xKfjke5EfaIqNrc33yBFl92jpDwm+wIe3Z4K6uKcpLwuM15dlq2ZQzkh9+7/8PJAokiU2PSC5bl1sGwAsQv1Aity6wIDAQAB",
   "icons": {
     "16": "icons/16.png",
@@ -24,6 +24,12 @@
     "_execute_action": {
       "suggested_key": {
         "default": "Alt+Shift+X"
+      }
+    },
+    "collection": {
+      "description": "打开本机收集夹",
+      "suggested_key": {
+        "default": "Alt+Shift+C"
       }
     }
   },

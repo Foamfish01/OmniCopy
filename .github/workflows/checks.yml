@@ -26,7 +26,10 @@ jobs:
           npx --no-install playwright-core install chromium --no-shell
       - name: Website interactions and responsive layout
         shell: pwsh
-        run: node tests/site.cjs
+        run: |
+          node tests/site.cjs
+          if ($LASTEXITCODE) { throw 'Website test failed' }
+          node tests/studio.cjs
       - name: Extension to native messaging end to end
         shell: pwsh
         env:

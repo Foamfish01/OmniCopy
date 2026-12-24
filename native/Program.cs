@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using System.Runtime.Versioning;
+using System.Runtime.InteropServices;
 using System.Diagnostics;
 using System.Reflection;
 using System.Collections.Generic;
@@ -29,6 +30,15 @@ namespace OmniCopy {
         internal static JavaScriptSerializer Json() {
             return new JavaScriptSerializer { MaxJsonLength = 32 * 1024 * 1024, RecursionLimit = 12 };
         }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        static extern IntPtr LoadLibraryEx(string file, IntPtr reserved, uint flags);
+        internal static void PrepareGraphics() {
+            // Keep the system PDF renderer loaded until after WPF tears down its graphics resources.
+            // Loading it after the first WPF render can fail fast (0xc0000409) at process exit.
+            const uint SearchSystem32 = 0x800;
+            LoadLibraryEx("Windows.Data.Pdf.dll", IntPtr.Zero, SearchSystem32);
+        }
+
         [STAThread]
         static int Main(string[] args) {
             Application.EnableVisualStyles();
@@ -42,7 +52,9 @@ namespace OmniCopy {
             if (args.Length != 0)
                 return 2;
             AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
-            var shell = new System.Windows.Application();
+            PrepareGraphics();
+            var shell =
+                new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnMainWindowClose };
             shell.Run(new Setup().Window);
             return 0;
         }

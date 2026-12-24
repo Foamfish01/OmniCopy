@@ -5,6 +5,11 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace OmniCopy {
+    internal enum AfterCapture {
+        Inspect,
+        Copy,
+        Pin
+    }
     internal sealed class DesktopPicker : Form {
         [DllImport("user32.dll")]
         static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
@@ -14,6 +19,7 @@ namespace OmniCopy {
         BitmapData pixels;
         Point origin;
         bool tracking;
+        AfterCapture action;
         Rectangle region;
         // GDI+ needs the backing memory to stay alive until the private collection is released.
         static readonly Lazy<FontFamily> tipFamily = new Lazy<FontFamily>(() => {
@@ -51,7 +57,15 @@ namespace OmniCopy {
             return Rectangle.Intersect(bounds, Rectangle.FromLTRB(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y),
                                                                   Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)));
         }
-        internal static Bitmap Take() {
+        internal static AfterCapture ActionFor(Keys modifiers) {
+            if (modifiers == Keys.Control)
+                return AfterCapture.Copy;
+            if (modifiers == Keys.Shift)
+                return AfterCapture.Pin;
+            return AfterCapture.Inspect;
+        }
+        internal static Bitmap Take(out AfterCapture action) {
+            action = AfterCapture.Inspect;
             IntPtr previous = IntPtr.Zero;
             try {
                 try {
@@ -69,6 +83,7 @@ namespace OmniCopy {
                         if (picker.ShowDialog() != DialogResult.OK)
                             return null;
                         selected = picker.region;
+                        action = picker.action;
                     }
                     return screen.Clone(selected, PixelFormat.Format32bppRgb);
                 }
@@ -91,11 +106,19 @@ namespace OmniCopy {
             using (var g = CreateGraphics()) scale = Math.Max(1, g.DpiX / 96f);
             tipFont = new Font(tipFamily.Value, 14f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
             edge.Width = Math.Max(2, (int)Math.Round(scale * 1.6));
+            // Convert the opaque desktop to GDI+'s native premultiplied format once. Converting
+            // RGB during every draw can touch the entire span between two small, distant clips.
             pixels = image.LockBits(new Rectangle(Point.Empty, image.Size), ImageLockMode.ReadOnly,
-                                    PixelFormat.Format32bppRgb);
+                                    PixelFormat.Format32bppPArgb);
             KeyDown += (s, e) => {
                 if (e.KeyCode == Keys.Escape)
                     DialogResult = DialogResult.Cancel;
+                if (tracking && (e.KeyCode == Keys.ControlKey || e.KeyCode == Keys.ShiftKey))
+                    Invalidate(TipBounds());
+            };
+            KeyUp += (s, e) => {
+                if (tracking)
+                    Invalidate(TipBounds());
             };
             Deactivate += (s, e) => {
                 if (Visible && DialogResult == DialogResult.None)
@@ -112,7 +135,11 @@ namespace OmniCopy {
                 Capture = true;
                 origin = pointer = e.Location;
                 region = new Rectangle(origin, Size.Empty);
-                Invalidate();
+                // The rest of the desktop is already dimmed. Redraw just the old hint,
+                // the anchor and the new hint, even when the first move is coalesced.
+                painted = region;
+                hasFrame = true;
+                InvalidateDrag();
             };
             MouseMove += (s, e) => {
                 if (!tracking)
@@ -125,26 +152,29 @@ namespace OmniCopy {
                     Invalidate();
                     return;
                 }
-                Rectangle horizontal, vertical;
-                SweptEdges(out horizontal, out vertical);
-                // Restrict the window manager's invalid region as well as our own drawing.
-                using (var dirty = new Region(horizontal)) {
-                    dirty.Union(vertical);
-                    dirty.Union(oldTip);
-                    dirty.Union(TipBounds());
-                    Invalidate(dirty);
-                }
+                InvalidateDrag();
             };
             MouseUp += (s, e) => {
                 if (!tracking || e.Button != MouseButtons.Left)
                     return;
                 tracking = Capture = false;
+                action = ActionFor(ModifierKeys);
                 region = RegionFor(origin, e.Location, ClientRectangle);
                 if (region.Width >= 5 && region.Height >= 5)
                     DialogResult = DialogResult.OK;
                 else
                     Invalidate();
             };
+        }
+        void InvalidateDrag() {
+            Rectangle horizontal, vertical;
+            SweptEdges(out horizontal, out vertical);
+            using (var dirty = new Region(horizontal)) {
+                dirty.Union(vertical);
+                dirty.Union(oldTip);
+                dirty.Union(TipBounds());
+                Invalidate(dirty);
+            }
         }
         // The desktop is frozen. For a fixed drag origin only two swept edge bands
         // change, even for a selection stretching across several displays.
@@ -156,7 +186,7 @@ namespace OmniCopy {
             g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy;
             // Wrap the dirty slice without converting the whole desktop for each draw.
             var start = IntPtr.Add(pixels.Scan0, checked(area.Y * pixels.Stride + area.X * 4));
-            using (var band = new Bitmap(area.Width, area.Height, pixels.Stride, PixelFormat.Format32bppRgb,
+            using (var band = new Bitmap(area.Width, area.Height, pixels.Stride, PixelFormat.Format32bppPArgb,
                                          start)) g.DrawImageUnscaled(band, area.X, area.Y);
             g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
             var clear = Rectangle.Intersect(region, area);
@@ -176,7 +206,7 @@ namespace OmniCopy {
         }
 
         Rectangle TipBounds() {
-            int w = (int)((tracking ? 156 : 202) * scale), h = (int)(36 * scale);
+            int w = (int)((tracking ? 224 : 350) * scale), h = (int)(36 * scale);
             int x = Math.Max(0, Math.Min(pointer.X + (int)(14 * scale), Width - w));
             int y = pointer.Y + h + 25 > Height ? pointer.Y - h - 16 : pointer.Y + 20;
             return new Rectangle(x, Math.Max(0, y), w, h);
@@ -197,7 +227,12 @@ namespace OmniCopy {
         protected override void OnPaint(PaintEventArgs e) {
             Graphics g = e.Graphics;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
-            var size = tracking ? region.Width + " × " + region.Height + " px" : "拖动框选   ·   Esc 取消";
+            var mode = ActionFor(ModifierKeys);
+            var label = mode == AfterCapture.Copy  ? "复制截图"
+                        : mode == AfterCapture.Pin ? "置顶贴图"
+                                                   : "预览识别";
+            var size = tracking ? region.Width + " × " + region.Height + "   ·   " + label
+                                : "拖动框选    ·    Ctrl 复制    ·    Shift 贴图    ·    Esc 取消";
             var tip = TipBounds();
             if (!tracking || !hasFrame || painted == region || painted.IsEmpty || region.IsEmpty) {
                 Restore(g, e.ClipRectangle);
@@ -206,8 +241,13 @@ namespace OmniCopy {
                 SweptEdges(out horizontal, out vertical);
                 Restore(g, vertical);
                 Restore(g, horizontal);
-                Restore(g, oldTip);
-                Restore(g, tip);
+                var hints = Rectangle.Union(oldTip, tip);
+                if ((long)hints.Width * hints.Height <= 2L * tip.Width * tip.Height)
+                    Restore(g, hints);
+                else {
+                    Restore(g, oldTip);
+                    Restore(g, tip);
+                }
             }
             if (tracking) {
                 g.DrawRectangle(edge, region);

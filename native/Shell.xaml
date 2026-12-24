@@ -110,6 +110,10 @@
         <TextBlock Name="Subtitle" FontSize="13" Margin="12,3,0,0" Foreground="{StaticResource Quiet}" VerticalAlignment="Center"/>
       </StackPanel>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <StackPanel Name="PhotoTools" Orientation="Horizontal" Margin="0,0,9,0" Visibility="Collapsed">
+          <Button Name="EditPhoto" Padding="13,6" Tag="M1 11L11 1L15 5L5 15H1Z M9 3L13 7" Content="裁剪与标注" ToolTip="裁剪、遮挡、高亮和箭头   Ctrl + E"/>
+          <Button Name="Pin" Padding="13,6" Margin="6,0,0,0" Tag="M2 10L5 7V2H11V7L14 10Z M8 10V16 M4 2H12" Content="贴图" ToolTip="将当前截图置顶   Ctrl + P"/>
+        </StackPanel>
         <Button Name="Minimize" ToolTip="最小化" AutomationProperties.Name="最小化" Style="{StaticResource Plain}" Width="40" Height="34">
           <Path Stroke="#193550" StrokeThickness="1.4" Data="M0 0H12"/>
         </Button>
@@ -119,15 +123,16 @@
       </StackPanel>
     </Grid>
     <Grid Name="Home" Grid.Row="1" Margin="20,0,20,20">
-      <Grid Name="Intro" Margin="17,35,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+      <Grid Name="Intro" Margin="14,19,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
         <StackPanel>
           <TextBlock Text="屏幕框选" FontSize="37" Foreground="#0C2446" Margin="-2,0,0,0"/>
-          <TextBlock Text="截图、提取文字或表格" FontSize="16" Foreground="#374F70" Margin="0,8,0,0"/>
-          <Grid Margin="0,26,0,0" HorizontalAlignment="Left">
+          <TextBlock Text="识别文字与表格，标注后贴在桌面" FontSize="15" Foreground="#374F70" Margin="0,7,0,0"/>
+          <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
+          <Grid HorizontalAlignment="Left">
             <Border Background="#A82866E8" CornerRadius="26" Margin="3,4,3,-1">
               <Border.Effect><DropShadowEffect Color="#124AC1" Direction="270" ShadowDepth="6" BlurRadius="19" Opacity=".43"/></Border.Effect>
             </Border>
-            <Button Name="Capture" Style="{StaticResource MainButton}" Width="174" Height="52" Padding="14,8" FontSize="17" IsDefault="True">
+            <Button Name="Capture" Style="{StaticResource MainButton}" Width="155" Height="48" Padding="14,8" FontSize="16" IsDefault="True" ToolTip="松开时按 Ctrl 直接复制，按 Shift 贴图">
               <StackPanel Orientation="Horizontal">
                 <Path Stroke="White" StrokeThickness="1.9" VerticalAlignment="Center" Margin="0,0,10,0"
                       Data="M0 6V2Q0 0 2 0H6 M13 0H17Q19 0 19 2V6 M0 13V17Q0 19 2 19H6 M13 19H17Q19 19 19 17V13 M6 9.5H13M9.5 6V13"/>
@@ -135,6 +140,12 @@
               </StackPanel>
             </Button>
           </Grid>
+          <Button Name="BatchOpen" Margin="13,0,0,0" Height="48" Background="#E6FFFFFF" Foreground="#1249AD" FontSize="15" Tag="M1 4H7L9 6H17V15H1Z M3 8H17" Content="图片与 PDF" ToolTip="批量识别图片和 PDF 文件   Ctrl + O"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="-6,12,0,0">
+            <Button Name="Paste" Content="粘贴图片   Ctrl + V" Style="{StaticResource Plain}" Padding="6,5" FontSize="13" Foreground="#1249AD"/>
+            <TextBlock Text="或拖入文件批量识别" FontSize="13" VerticalAlignment="Center" Foreground="#435972" Margin="5,0"/>
+          </StackPanel>
         </StackPanel>
       </Grid>
       <Grid Height="140" VerticalAlignment="Bottom">
@@ -225,7 +236,7 @@
         <Button Name="Tutorial" HorizontalAlignment="Left" Content="打开练习页   ↗" Style="{StaticResource Plain}" Foreground="{StaticResource Blue}"/>
       </DockPanel>
     </StackPanel>
-    <TextBlock Grid.Row="1" Name="Credit" Text="OmniCopy 0.2.0    ·    字体 MiSans" FontSize="12.5" Foreground="#446183" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14" Visibility="Collapsed"/>
+    <TextBlock Grid.Row="1" Name="Credit" Text="OmniCopy 0.3.0    ·    字体 MiSans" FontSize="12.5" Foreground="#446183" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14" Visibility="Collapsed"/>
     <Grid Name="Result" Visibility="Collapsed" Grid.Row="1" Margin="22,0,22,20">
       <Grid.RowDefinitions><RowDefinition Height="2*"/><RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <Border Name="Frame" Style="{StaticResource Surface}" Background="#C1FFFFFF" Padding="9">
@@ -290,6 +301,12 @@
         <Button Name="Copy" Tag="M5 5H15V15H5Z M1 11V1H11" HorizontalAlignment="Right" Style="{StaticResource MainButton}" Content="复制文字" ToolTip="Ctrl + Enter" MinWidth="112"/>
       </Grid>
     </Grid>
+    <Border Name="DropHere" Grid.RowSpan="2" Background="#F0E8F5FF" BorderThickness="2" BorderBrush="#518FFF" Margin="12" CornerRadius="27" IsHitTestVisible="False" Visibility="Collapsed">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Path Data="M17 1V24 M8 15L17 24L26 15 M1 23V32H33V23" HorizontalAlignment="Center" Stroke="#185DF4" StrokeThickness="3"/>
+        <TextBlock Margin="0,16,0,0" Text="松开以识别图片和 PDF" Foreground="#123462" FontSize="22" />
+      </StackPanel>
+    </Border>
     <Border Grid.RowSpan="2" Name="Toast" Background="#F31A3051" HorizontalAlignment="Center" MaxWidth="446"
             VerticalAlignment="Bottom" Padding="17,11" Margin="12,0,12,72" CornerRadius="15" Visibility="Collapsed" IsHitTestVisible="False">
       <TextBlock Name="Notice" TextWrapping="Wrap" Foreground="White" LineHeight="21"/>

@@ -249,10 +249,7 @@
         if (button.getAttribute('aria-pressed') === 'true') return;
         views.forEach((b) => b.setAttribute('aria-pressed', String(button === b)));
         viewer.dataset.view = name;
-        viewer.alt =
-          name === 'setup'
-            ? 'OmniCopy Windows 首页，开始框选和浏览器扩展入口'
-            : 'Windows 识别结果，逐格校对并复制到 Excel';
+        viewer.alt = button.querySelector('b').textContent + '。' + button.querySelector('span').textContent;
         viewer.src = 'art/' + name + '.png';
         $('#native-original').href = viewer.src;
         if (!motion.matches)
@@ -265,5 +262,14 @@
           );
       })
   );
+  $('.screens').addEventListener('keydown', (event) => {
+    const delta = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 }[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    const index = Array.from(views).indexOf(event.target);
+    const next = views[(index + delta + views.length) % views.length];
+    next.focus();
+    next.click();
+  });
   render();
 })();

@@ -1,0 +1,91 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      TextElement.FontSize="14" TextElement.Foreground="#153054" UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+  <Grid.Resources>
+    <Style TargetType="RadioButton">
+      <Setter Property="Foreground" Value="#223B5E"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border Name="Pill" CornerRadius="17" Padding="13,9" Margin="2,2" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+              <StackPanel Orientation="Horizontal">
+                <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.6" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                <ContentPresenter/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" TargetName="Pill" Value="#9DFFFFFF"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter Property="Background" TargetName="Pill" Value="#135BE5"/><Setter Property="Foreground" Value="White"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" TargetName="Pill" Value="#003999"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="#16375F"/>
+      <Setter Property="Background" Value="#B3FFFFFF"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border Name="Btn" Background="{TemplateBinding Background}" CornerRadius="19" Margin="3" Padding="15,9" BorderThickness="1" BorderBrush="#D6FFFFFF">
+              <ContentPresenter HorizontalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="BorderBrush" TargetName="Btn" Value="#629BFF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" TargetName="Btn" Value=".74"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" TargetName="Btn" Value=".42"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Grid.Resources>
+  <Grid.Background>
+    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#FBFDFF"/><GradientStop Color="#D6EBFF" Offset=".38"/>
+      <GradientStop Color="#CEEAFB" Offset=".65"/><GradientStop Color="#ECE7FF" Offset="1"/>
+    </LinearGradientBrush>
+  </Grid.Background>
+  <Grid Margin="16,12">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,10">
+      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+        <Button Name="Undo" Content="撤销" ToolTip="Ctrl + Z"/>
+        <Button Name="Redo" Content="重做" ToolTip="Ctrl + Y"/>
+      </StackPanel>
+      <WrapPanel>
+        <RadioButton Name="Mask" IsChecked="True" Content="遮挡" Tag="M1 3H17V15H1Z M5 6V12 M9 6V12 M13 6V12"/>
+        <RadioButton Name="Crop" Content="裁剪" Tag="M1 4H14V17 M4 1V14H17"/>
+        <RadioButton Name="Box" Content="画框" Tag="M1 2H17V16H1Z"/>
+        <RadioButton Name="Arrow" Content="箭头" Tag="M2 16L16 2 M7 2H16V11"/>
+        <RadioButton Name="Light" Content="高亮" Tag="M1 16H13 M3 12L5 8L12 1L17 6L10 13L6 15Z M5 8L10 13"/>
+        <Button Name="FindMask" Content="查找遮挡" ToolTip="Ctrl + F  ·  遮住同一行内的指定文字，或查找手机号和邮箱"/>
+      </WrapPanel>
+    </DockPanel>
+    <DockPanel Name="SearchBar" Grid.Row="1" Margin="0,0,0,8" Visibility="Collapsed">
+      <Button Name="Submit" DockPanel.Dock="Right" Foreground="#1258D7" Content="遮挡匹配项"/>
+      <Border CornerRadius="18" Background="#DCFFFFFF" BorderBrush="White" BorderThickness="1" Padding="15,0" Margin="3">
+        <Grid>
+          <TextBlock Name="Placeholder" Text="输入关键词，留空查找手机号、邮箱和长号码" Foreground="#526887" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+          <TextBox Name="Query" Background="Transparent" BorderThickness="0" MaxLength="120" VerticalContentAlignment="Center" Foreground="#0E2346" IsUndoEnabled="False"/>
+        </Grid>
+      </Border>
+    </DockPanel>
+    <Border Grid.Row="2" CornerRadius="18" Background="#EE23354E" BorderBrush="White" BorderThickness="1.5" Padding="14">
+      <Grid Name="Board" Cursor="Cross" ClipToBounds="True"/>
+    </Border>
+    <DockPanel Grid.Row="3" Margin="4,10,0,0">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button Name="Cancel" Content="取消" IsCancel="True"/>
+        <Button Name="Done" Content="应用并重新识别" ToolTip="Enter" Foreground="White" Background="#135BE5" IsDefault="True"/>
+      </StackPanel>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Name="Hint" TextWrapping="Wrap"/>
+        <TextBlock Name="Size" FontSize="12.5" Foreground="#435F81" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+    </DockPanel>
+  </Grid>
+</Grid>

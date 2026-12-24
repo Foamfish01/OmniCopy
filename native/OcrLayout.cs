@@ -7,9 +7,15 @@ namespace OmniCopy {
     internal sealed class Reading {
         internal readonly string Text;
         internal readonly string[][] Rows;
-        internal Reading(string text, string[][] rows) {
+        internal readonly OcrLayout.Word[][] Lines;
+        internal readonly int Width, Height;
+        internal Reading(string text, string[][] rows, OcrLayout.Word[][] lines = null, int width = 0,
+                         int height = 0) {
             Text = text;
             Rows = rows;
+            Lines = lines;
+            Width = width;
+            Height = height;
         }
     }
 
@@ -33,13 +39,18 @@ namespace OmniCopy {
             return Regex.Replace(line, @"(?<=[\u3400-\u9fff]) +(?=[\u3400-\u9fff，。！？；、])", "");
         }
 
+        internal static string CellText(string text) {
+            // OCR can split a decimal point into its own word. Leave prose and IDs untouched.
+            return Regex.Replace(Join(text), @"^([-+]?[0-9]+)\s*[.．]\s*([0-9]+)$", "$1.$2");
+        }
+
         static List<Word> Cells(IEnumerable<Word> line, double gap) {
             var cells = new List<Word>();
             var parts = new List<string>();
             double start = 0, right = 0;
             foreach (var word in line.OrderBy(w => w.Left)) {
                 if (parts.Count > 0 && word.Left - right > gap) {
-                    cells.Add(new Word(Join(string.Join(" ", parts)), start, 0, right - start, 0));
+                    cells.Add(new Word(CellText(string.Join(" ", parts)), start, 0, right - start, 0));
                     parts.Clear();
                 }
                 if (parts.Count == 0)
@@ -52,7 +63,7 @@ namespace OmniCopy {
                 right = word.Right;
             }
             if (parts.Count > 0)
-                cells.Add(new Word(Join(string.Join(" ", parts)), start, 0, right - start, 0));
+                cells.Add(new Word(CellText(string.Join(" ", parts)), start, 0, right - start, 0));
             return cells;
         }
 

@@ -82,6 +82,10 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
   background-image:radial-gradient(var(--line) .8px,transparent .8px);background-size:15px 15px}
 .shot{display:block;max-width:97%;max-height:calc(100% - 14px);border-radius:4px;box-shadow:0 5px 26px #0f37631a;cursor:zoom-in;object-fit:contain}
 .preview[data-mode=shot].zoom{display:block}
+.preview[data-mode=long] .shot{margin:auto;max-height:none}
+.tip.progress{display:flex;gap:14px;align-items:center;pointer-events:auto;top:auto;bottom:20px;padding:8px 8px 8px 17px}
+.progress button{color:white;border-color:#ffffff4d;background:#ffffff1f;padding:5px 11px}
+.progress button:hover{background:#ffffff32}
 .zoom .shot{max-width:none;max-height:none;width:var(--pixels);height:auto;cursor:zoom-out;border-radius:0}
 .preview table{border-spacing:0;min-width:100%;background:var(--paper)}
 .preview td,.preview th{border:solid var(--line);border-width:0 1px 1px 0;padding:9px 13px;white-space:pre;max-width:300px;overflow:hidden;text-overflow:ellipsis;font-size:14px;cursor:text;text-align:left;font-weight:400}
@@ -103,12 +107,14 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
 .gallery .ghost{padding:5px}
 .pending{color:var(--dim);padding:12px}
 .bottom{margin-top:17px;gap:9px}
+.head .open-collection,.bottom .collect{color:var(--blue)}
+.collect:disabled{cursor:progress}
 .status,.note{margin-top:12px;color:var(--dim);font-size:13px;overflow-wrap:anywhere}
 .status:empty{display:none}.status.bad{color:var(--bad)}.status.ok{color:var(--green)}
 @media(max-width:640px){
  .panel{padding:14px;border-radius:23px}.tabs button{padding:6px 8px;font-size:13px;gap:4px}
  .head{gap:2px}.head b{font-size:17px}.head img{width:24px;height:24px}.head .muted{display:none}
- .head button.ghost{padding:6px}.bottom{gap:6px}.bottom button{padding:8px 9px;font-size:13px}
+ .head button.ghost{padding:6px}.head .open-collection svg{display:none}.bottom{gap:6px}.bottom button{padding:8px 9px;font-size:13px}
  .bottom .spacer{display:none}.preview{height:32vh}.meta{font-size:12px}
 }
 @media(prefers-color-scheme:dark){
@@ -158,6 +164,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
   const mask = add(root, 'div', 'mask'),
     tip = add(mask, 'div', 'tip', '拖动框选　·　按住 Ctrl 松开可智能粘贴　·　Esc 退出');
   let start,
+    scrolling,
     rect,
     box,
     phase = 'pick';
@@ -168,8 +175,11 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
       if (e.key === 'Escape' && !e.isComposing && !root.activeElement?.isContentEditable) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        close();
+        if (scrolling) scrolling.abort();
+        else close();
+        return;
       }
+      if (scrolling && ['Tab', 'Home', 'End', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
       if (phase !== 'show' && ['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', ' '].includes(e.key))
         e.preventDefault();
     },
@@ -272,7 +282,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
       if (!items.length) screen.removeAttribute('src');
       let task;
       result.prepare = () => (task ??= encodeImages(items, screen, w, h, box));
-      if (!abort.signal.aborted) panel(result, e.ctrlKey);
+      if (!abort.signal.aborted) panel(result, e.ctrlKey, { x: sx, y: sy, w, h, url: location.href });
     } catch (err) {
       if (abort.signal.aborted) return;
       root.querySelector('.tip')?.remove();
@@ -378,9 +388,12 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
   function symbol(name) {
     const paths = {
       copy: 'M8 8h13v13H8zM4 15H3V3h12v1',
+      folder: 'M2 5Q2 3 4 3H10L13 6H20Q22 6 22 8V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22',
+      collect: 'M4 5Q4 3 6 3H18Q20 3 20 5V21L12 16L4 21Z M9 9H15 M12 6V12',
       retry: 'M3 10a9 9 0 1 1 2 8M3 4v6h6',
       close: 'M6 6l12 12M18 6 6 18',
       shot: 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6M7 12h10',
+      long: 'M5 3h14v18H5z M12 7v10 M9 14l3 3 3-3',
       rows: 'M3 4h18v16H3zM3 10h18M3 15h18M10 10v10',
       images: 'M3 4h18v16H3zM4 18l6-6 4 4 3-4 4 4M8 8h1',
       links: 'M9 15l6-6M8 10l-4 4a4.3 4.3 0 0 0 6 6l4-4m-4-8 4-4a4.3 4.3 0 0 1 6 6l-4 4',
@@ -397,17 +410,20 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
     icon.append(path);
     return icon;
   }
-  function panel(data, quick) {
+  function panel(data, quick, origin) {
     phase = 'show';
     host.style.setProperty('pointer-events', 'auto', 'important');
     const { links, images, shot, kind } = data;
-    let screenshot;
+    let screenshot, strip, stripBlob, clipped;
     const getShot = () => (screenshot ??= blobFrom(shot));
+    const getLong = () => (stripBlob ??= blobFrom(strip));
     abort.signal.addEventListener(
       'abort',
       () => {
         for (const item of images) if (item.url) URL.revokeObjectURL(item.url);
         shot.width = shot.height = 1;
+        if (strip) strip.width = strip.height = 1;
+        scrolling?.abort();
       },
       { once: true }
     );
@@ -432,6 +448,21 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
     add(top, 'span', 'muted', kind);
     add(top, 'span', 'spacer');
     btn(top, '重选', retry, 'ghost').prepend(symbol('retry'));
+    const privateTab = chrome.extension.inIncognitoContext;
+    if (!privateTab)
+      btn(
+        top,
+        '收集夹',
+        async () => {
+          try {
+            const result = await msg({ action: 'openCollection' });
+            if (!result.ok) throw Error(result.error);
+          } catch (error) {
+            say(error.message, true);
+          }
+        },
+        'ghost open-collection'
+      ).prepend(symbol('folder'));
     btn(top, '使用指南', help, 'ghost');
     const dismiss = btn(top, '', close, 'ghost');
     dismiss.ariaLabel = '关闭';
@@ -486,6 +517,42 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
         say(e.message || '复制失败，请保存文件。', true);
       }
     };
+    let collecting = false;
+    async function collect(button, name) {
+      if (collecting) return;
+      collecting = button.disabled = true;
+      say('正在保存到本机收集夹…');
+      try {
+        let entry;
+        if (name === 'rows') entry = { kind: name, data: sheet(), header: active !== 'grid' && data.header };
+        else if (name === 'links') entry = { kind: name, data: links };
+        else if (name === 'text' || name === 'ocr')
+          entry = { kind: 'text', data: name === 'ocr' ? ocrText : text };
+        else {
+          const items = chosen();
+          if (name === 'images') await data.prepare();
+          if (abort.signal.aborted) return;
+          const files =
+            name === 'shot'
+              ? [await getShot()]
+              : name === 'long'
+                ? [await getLong()]
+                : items.map((item) => item.data);
+          if (files.reduce((sum, file) => sum + file.size, 0) > 17 * 1024 * 1024)
+            throw Error('图片超过 17 MB，请减少所选图片或直接下载。');
+          entry = { kind: name === 'long' ? 'shot' : name, data: await Promise.all(files.map(dataURL)) };
+        }
+        if (abort.signal.aborted) return;
+        const reply = await msg({ action: 'collect', entry });
+        if (!reply.ok) throw Error(reply.error);
+        const label = { rows: '表格', links: '链接', text: '文字', shot: '截图', images: '图片' }[entry.kind];
+        say('已将' + label + '加入本机收集夹。可继续框选，或在收集夹合并导出。');
+      } catch (error) {
+        say(error.message || '收集失败，请重试。', true);
+      } finally {
+        collecting = button.disabled = false;
+      }
+    }
     let busy = false;
     async function activate(instant) {
       if (busy) return;
@@ -544,9 +611,76 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
         onChange();
       };
     }
+    async function scrollCapture() {
+      if (scrolling || busy || collecting || recognizing) {
+        say('请等当前操作完成再截长图。', true);
+        return;
+      }
+      const controller = new AbortController();
+      scrolling = controller;
+      phase = 'long';
+      const bar = add(root, 'div', 'tip progress');
+      const state = add(bar, 'span', '', '正在准备长图…');
+      state.role = 'status';
+      const stop = btn(bar, '取消 · Esc', () => controller.abort());
+      document.addEventListener(
+        'visibilitychange',
+        () => {
+          if (document.hidden) controller.abort();
+        },
+        { signal: controller.signal }
+      );
+      bg.style.display = 'none';
+      stop.focus({ preventScroll: true });
+      try {
+        const result = await omniLongShot({
+          box,
+          origin,
+          signal: controller.signal,
+          progress: (page, total, hide) => {
+            bar.style.visibility = hide ? 'hidden' : 'visible';
+            if (!hide) state.textContent = '截取长图　' + page + ' / ' + total;
+          },
+          capture: () => msg({ action: 'capture' }),
+        });
+        if (abort.signal.aborted) return;
+        if (strip) strip.width = strip.height = 1;
+        strip = result.canvas;
+        stripBlob = null;
+        clipped = result.clipped;
+        if (!tabs.querySelector('[data-name=long]')) {
+          const button = btn(tabs, '长图', () => select('long'));
+          button.dataset.name = 'long';
+          button.prepend(symbol('long'));
+        }
+        bg.style.display = '';
+        select('long');
+        say(
+          clipped
+            ? '已达到长图上限，仅保留前段。可从后续内容继续框选。'
+            : '已截到页面底部。可以滚动查看或保存长图。'
+        );
+      } catch (error) {
+        if (!abort.signal.aborted)
+          say(
+            controller.signal.aborted ? '长图已取消，原选区仍保留。' : error.message,
+            !controller.signal.aborted
+          );
+      } finally {
+        controller.abort();
+        scrolling = null;
+        phase = 'show';
+        bar.remove();
+        bg.style.display = '';
+        p.focus({ preventScroll: true });
+      }
+    }
     const describe = () => {
       const message = {
         shot: data.size + '　·　点击截图切换实际大小',
+        long:
+          strip &&
+          strip.width + ' × ' + strip.height + ' px　·　' + (clipped ? '已达截取上限' : '滚动查看长图'),
         rows: rows.length + ' 行 × ' + cols.filter(Boolean).length + ' 列　·　点单元格编辑，勾选需要的列',
         images: '已选 ' + chosen().length + ' / ' + images.length + ' 张　·　点图复制，勾选后打包',
         links: links.length + ' 个链接　·　点击网址在新标签页打开',
@@ -557,6 +691,11 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
       meta.replaceChildren();
       add(meta, 'span', '', message[active]);
       add(meta, 'span', 'spacer');
+      if (active === 'shot' || active === 'long') {
+        const scroll = btn(meta, active === 'shot' ? '向下截长图' : '重新截取', scrollCapture, 'ghost');
+        scroll.prepend(symbol('long'));
+        scroll.title = '沿选区宽度，从上边缘向下截取至页底。最多 16 屏、16,000 像素高或 1,600 万像素。';
+      }
       if (active === 'shot' || active === 'ocr') {
         const languages = add(meta, 'select');
         languages.ariaLabel = '识别语言';
@@ -661,23 +800,24 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.name === active));
       placeGlass();
       tabs.classList.add('slide');
-      if (name === 'shot') {
-        shot.className = 'shot';
-        shot.ariaLabel = '选区截图';
-        shot.tabIndex = 0;
-        shot.setAttribute('role', 'button');
-        shot.setAttribute('aria-pressed', 'false');
-        shot.onclick = () => {
-          shot.style.setProperty('--pixels', shot.width / window.devicePixelRatio + 'px');
-          shot.setAttribute('aria-pressed', String(preview.classList.toggle('zoom')));
+      if (name === 'shot' || name === 'long') {
+        const photo = name === 'shot' ? shot : strip;
+        photo.className = 'shot';
+        photo.ariaLabel = name === 'shot' ? '选区截图' : '网页长图';
+        photo.tabIndex = 0;
+        photo.setAttribute('role', 'button');
+        photo.setAttribute('aria-pressed', 'false');
+        photo.onclick = () => {
+          photo.style.setProperty('--pixels', photo.width / window.devicePixelRatio + 'px');
+          photo.setAttribute('aria-pressed', String(preview.classList.toggle('zoom')));
         };
-        shot.onkeydown = (e) => {
+        photo.onkeydown = (e) => {
           if (e.key === ' ' || e.key === 'Enter') {
             e.preventDefault();
-            shot.click();
+            photo.click();
           }
         };
-        preview.append(shot);
+        preview.append(photo);
       } else if (name === 'images') {
         const g = add(preview, 'div', 'gallery');
         const loading = add(g, 'div', 'pending', '正在提取图片…');
@@ -764,14 +904,22 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
           describe();
         };
       }
-      const ext = { shot: 'png', rows: 'csv', images: 'zip', links: 'md', text: 'txt', ocr: 'txt' }[name];
+      const ext = {
+        shot: 'png',
+        long: 'png',
+        rows: 'csv',
+        images: 'zip',
+        links: 'md',
+        text: 'txt',
+        ocr: 'txt',
+      }[name];
       btn(bottom, '保存 ' + ext.toUpperCase(), async () => {
         try {
           if (name === 'images') await data.prepare();
           if (abort.signal.aborted) return;
           const blob =
-            name === 'shot'
-              ? await getShot()
+            name === 'shot' || name === 'long'
+              ? await (name === 'shot' ? getShot() : getLong())
               : name === 'images'
                 ? await omniZip(chosen().map((i) => ({ name: i.name, blob: i.data })))
                 : new Blob(
@@ -786,7 +934,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
                     ],
                     { type: 'text/plain;charset=utf-8' }
                   );
-          download(blob, 'OmniCopy-' + Date.now() + '.' + ext);
+          download(blob, 'OmniCopy-' + (name === 'long' ? 'long-' : '') + Date.now() + '.' + ext);
           say('已请求下载，请查看浏览器下载记录。');
         } catch (e) {
           say(e.message, true);
@@ -796,7 +944,7 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
         btn(bottom, '保存 XLSX', async () => {
           try {
             download(
-              await omniWorkbook(sheet(), active !== 'grid' && kind !== '文字'),
+              await omniWorkbook(sheet(), active !== 'grid' && data.header),
               'OmniCopy-' + Date.now() + '.xlsx'
             );
             say('已导出 Excel 工作簿。');
@@ -805,7 +953,17 @@ input[type=checkbox]{width:15px;height:15px;accent-color:var(--blue);margin:0;cu
           }
         }).prepend(symbol('save'));
       add(bottom, 'span', 'spacer');
+      if (!privateTab) {
+        const keep = btn(bottom, '加入收集夹', () => collect(keep, name), 'collect');
+        keep.prepend(symbol('collect'));
+        keep.title = '仅保存当前标签中选中的内容和站点域名。数据留在本机，直至手动删除。';
+      }
       const labels = { shot: '截图', rows: '表格', links: 'Markdown', text: '文字', ocr: '识别文字' };
+      if (name === 'long') {
+        btn(bottom, '复制长图', () => write('shot', getLong()), 'primary').prepend(symbol('copy'));
+        say('');
+        return;
+      }
       if (name === 'links') btn(bottom, '复制网址', () => write('url'));
       if (name !== 'images') btn(bottom, '复制' + labels[name], () => write(name)).prepend(symbol('copy'));
       const smart = btn(bottom, '智能粘贴', () => activate(false), 'primary');

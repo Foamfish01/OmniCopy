@@ -63,6 +63,7 @@
       lines = [],
       tables = new Map(),
       parts = [];
+    const cells = 'td,th,[role=cell],[role=gridcell],[role=columnheader],[role=rowheader]';
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode(n) {
         if (n.nodeType === 3) return n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
@@ -84,9 +85,7 @@
           )
             return NodeFilter.FILTER_REJECT;
         }
-        return n.matches('img,a[href],td,th,[role=cell],[role=columnheader]')
-          ? NodeFilter.FILTER_ACCEPT
-          : NodeFilter.FILTER_SKIP;
+        return n.matches('img,a[href],' + cells) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
       },
     });
     const range = document.createRange();
@@ -141,7 +140,7 @@
           parts.push({ el: p, s });
         }
       } else if (visible(n)) {
-        if (n.matches('td,th,[role=cell],[role=columnheader]')) {
+        if (n.matches(cells)) {
           const table = n.closest('table,[role=table],[role=grid]'),
             row = n.closest('tr,[role=row]');
           if (!row || !table) continue;
@@ -172,7 +171,8 @@
     let rows = [],
       kind = '文字';
     const table = [...tables.values()].sort((a, b) => b.size - a.size)[0];
-    if (table && (table.size > 1 || [...table.values()][0].length > 1)) {
+    const first = table?.values().next().value;
+    if (first && (table.size > 1 || first.length > 1)) {
       // Preserve the positions of merged cells as blanks instead of shifting values left.
       const occupied = [];
       for (const [idx, cells] of [...table.values()].entries()) {
@@ -241,18 +241,20 @@
       }
       // Many catalogues have a repeated row with a heading and price but no image.
       if (!records.length && anchors.length) {
-        for (const [url, title] of anchors) {
-          const matched = parts.find((v) => v.el.closest('a[href]')?.href === url);
-          const card = matched?.el.closest('article,li,[role=listitem],[data-omnicopy-card]');
-          if (!card || used.has(card)) continue;
-          const rowText = parts
-            .filter((v) => card.contains(v.el))
-            .map((v) => v.s)
-            .join(' ');
-          const price = rowText.match(pricePattern)?.[0];
-          if (!price) continue;
-          used.add(card);
-          records.push([title, price, url, '']);
+        const cards = new Map();
+        for (const { el, s } of parts) {
+          const card = el.closest('article,li,[role=listitem],[data-omnicopy-card]');
+          if (!card) continue;
+          if (!cards.has(card)) cards.set(card, { bits: [] });
+          const record = cards.get(card);
+          record.bits.push(s);
+          const href = el.closest('a[href]')?.href;
+          if (!record.url && links.has(href)) record.url = href;
+        }
+        for (const { url, bits } of cards.values()) {
+          if (!url) continue;
+          const price = bits.join(' ').match(pricePattern)?.[0];
+          if (price) records.push([links.get(url), price, url, '']);
         }
         if (records.length < anchors.length / 2) records.length = 0;
       }
@@ -278,6 +280,14 @@
     });
     return {
       rows,
+      header:
+        kind === '原表格'
+          ? first.every((cell) =>
+              cell.matches(
+                'th:not([scope=row],[scope=rowgroup],[role=rowheader]),[role=columnheader],thead td'
+              )
+            )
+          : kind !== '文字',
       links: anchors,
       images: distinct,
       text: lines.join('\n').slice(0, 100000),

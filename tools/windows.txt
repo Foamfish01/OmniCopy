@@ -1,28 +1,47 @@
-OmniCopy 万能框选 · Windows 公开测试版 0.2.0
+OmniCopy 万能框选 · Windows 公开测试版 0.3.0
 界面字体 MiSans Medium 由小米提供，适用小米字体许可 https://hyperos.mi.com/font/zh/download/
 https://github.com/Foamfish01/OmniCopy
-本包已经内置浏览器扩展，无需重复下载。建议使用 Windows 10/11 x64 与 .NET Framework 4.8。
 
 首次使用
-解压后双击 OmniCopy.exe。程序未代码签名，请核对 GitHub 发布页的 SHA256SUMS.txt。
-请保留这份程序，以便以后启用桌面框选或卸载助手。
+在 Windows 10/11 x64 和 .NET Framework 4.8 环境中解压并运行 OmniCopy.exe。
+程序尚未签名，请核对 GitHub 发布页的 SHA256SUMS.txt。保留程序供桌面使用和卸载助手。
+本包内置浏览器扩展。桌面框选、贴图、标注和批量识别均可直接使用。
 
-只需从 PDF、图片或聊天窗口里取字
-点「开始框选」，拖动选择桌面区域，松开后可复制截图或文字。检测到简单表格时，可双击单元格校对并复制表格。
-可勾选 Ctrl + Alt + X 并最小化助手，关闭窗口后快捷键失效。无需安装。按 Esc 取消。
-本机文字识别需要 Windows 对应语言的 OCR 组件。小字、混合语言、复杂表格可能识别错误。
+桌面截图、标注和置顶
+1. 点「开始框选」，或勾选 Ctrl + Alt + X 后保留或最小化主窗。关闭主窗后快捷键失效。
+2. 拖出选区后直接松开进入识别。按住 Ctrl 松开复制截图，按住 Shift 松开置顶贴图。Esc 取消。
+3. 在结果页单击预览查看原始像素。Ctrl + E 打开「裁剪与标注」，可遮挡、裁剪、画框、加箭头或高亮。
+   「查找遮挡」按姓名等关键词查找本机识别结果，或自动查找手机号、邮箱和证件长号，按整词遮挡。
+   Ctrl + Z 一次撤销整批遮挡，Ctrl + Y 重做。可能漏识别，请放大核对后再分享。
+   「应用并重新识别」会更新识别结果，建议先标注再校对。
+4. Ctrl + S 保存 PNG，Ctrl + Shift + C 复制截图，Ctrl + Enter 复制当前文字或表格。
+5. Ctrl + P 将截图置顶。拖动移位、滚轮缩放、右键切换透明度，双击或按 Esc 关闭贴图。
 
-在浏览器中使用全部功能
-1. 进入「浏览器扩展」，点「安装助手」。助手将扩展和通信程序安装到当前用户的 %LocalAppData%\OmniCopy，无需管理员权限。
-2. 在 Chrome 地址栏打开 chrome://extensions/ 或在 Edge 打开 edge://extensions/，开启开发人员模式。
-3. 回到助手点「复制扩展路径」。在浏览器点「加载已解压的扩展」，在文件夹地址栏粘贴路径，打开并选定此目录。
-4. 打开 https://foamfish01.github.io/OmniCopy/ ，按 Alt + Shift + X 或点击扩展图标，框选三张海报试试。
-5. 点「智能粘贴」，或按住 Ctrl 松开鼠标。看到就绪提示后切换到目标窗口，稍候按 Ctrl + V。
-   Excel / WPS 表格接收制表符数据，资源管理器接收 PNG 文件，记事本接收文字，其他应用默认使用截图。
+从剪贴板、图片或 PDF 提取表格
+1. 在主窗按 Ctrl + V 打开剪贴板中的图片或文件。按 Ctrl + O 选择文件，也可把文件拖到主窗。
+2. 批量识别支持 PNG、JPEG、BMP 和未加密的 PDF。单个文件最多 64 MB，每批最多 100 页。
+3. 在「文字」或「表格」里校对本页。双击修改单元格，Ctrl + F 搜索，Ctrl + PageUp / PageDown 翻页。
+4. 用 Alt + ↑ / ↓ 调整页序。Ctrl + Enter 复制全部，Ctrl + S 合并导出 XLSX、CSV 或 TXT。
+   合并按页序采用各页当前视图，跳过空结果，保留文件名和页码。
+识别需要 Windows 对应语言的 OCR 组件。请特别核对金额、小字、多语言和复杂表格。
 
-注意事项
-智能粘贴会覆盖当前剪贴板。复制新内容、双击托盘图标、浏览器断开或 10 分钟到期都会结束切换。
-图片暂存在 %LocalAppData%\OmniCopy\Cache，之后使用智能粘贴时会尝试清理超过 24 小时的缓存。
-更新时退出智能粘贴，运行新版程序，在「浏览器扩展」中点「更新 / 修复」，在浏览器重新加载扩展。
-移除时退出智能粘贴，运行本程序，在「浏览器扩展」中点「卸载助手」，在浏览器移除扩展，最后可删除 %LocalAppData%\OmniCopy。
-请在分享前检查数据和链接。隐私说明见 https://foamfish01.github.io/OmniCopy/privacy.html
+使用内置 Chrome / Edge 扩展
+1. 点「浏览器扩展」→「安装助手」。文件安装在当前用户的 %LocalAppData%\OmniCopy，无需管理员权限。
+2. 在 Chrome 打开 chrome://extensions/ 或在 Edge 打开 edge://extensions/，开启开发人员模式。
+3. 点「复制扩展路径」，在浏览器点「加载已解压的扩展」，粘贴路径并选定目录。已加载独立扩展可跳过。
+4. 打开 https://foamfish01.github.io/OmniCopy/#demo ，按 Alt + Shift + X 或点扩展图标，框选海报。
+5. 选好表格列，点「加入收集夹」，换页继续收集。按 Alt + Shift + C 合并导出。在「截图」可向下截长图。
+
+从网页智能粘贴
+在网页框选时按住 Ctrl 松开鼠标，或点「智能粘贴」。就绪后切到需要的窗口，稍候按 Ctrl + V。
+Excel / WPS 表格接收单元格，资源管理器接收 PNG 文件，记事本接收文字，其他应用默认接收截图。
+智能粘贴会替换剪贴板。复制新内容、双击托盘图标、浏览器断开或 10 分钟到期都会结束会话。
+图片暂存在 %LocalAppData%\OmniCopy\Cache，之后使用时会尝试清理超过 24 小时的缓存。
+
+更新与移除
+收集夹保存在当前浏览器配置中，移除扩展前请先导出重要内容。
+更新时退出智能粘贴，用新版程序在「浏览器扩展」中点「更新 / 修复」，再在浏览器重新加载扩展。
+卸载时退出智能粘贴，点「浏览器扩展」→「卸载助手」，从浏览器移除扩展，最后按需删除已解压的文件。
+
+本地拼图和遮挡工具 https://foamfish01.github.io/OmniCopy/studio.html
+隐私说明 https://foamfish01.github.io/OmniCopy/privacy.html

@@ -4,6 +4,8 @@ document.querySelector('#identity').textContent = chrome.runtime.id;
 chrome.commands.getAll().then((commands) => {
   const key = commands.find((c) => c.name === '_execute_action')?.shortcut;
   document.querySelector('#shortcut').textContent = key || '（请在扩展管理页设置快捷键）';
+  document.querySelector('#collection-key').textContent =
+    commands.find((c) => c.name === 'collection')?.shortcut || '（请设置收集夹快捷键）';
 });
 control.addEventListener('click', async () => {
   control.disabled = true;

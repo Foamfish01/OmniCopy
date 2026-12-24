@@ -1,15 +1,35 @@
-OmniCopy 万能框选 · 独立扩展公开测试版 0.2.0
+OmniCopy 万能框选 · 独立扩展公开测试版 0.3.0
 界面字体 MiSans Medium 由小米提供，适用小米字体许可 https://hyperos.mi.com/font/zh/download/
 https://github.com/Foamfish01/OmniCopy
 
-1. 将 ZIP 解压到长期保留的位置。请不要在 ZIP 中直接打开。
+加载扩展
+1. 请核对 GitHub 发布页的 SHA256SUMS.txt，将 ZIP 解压到长期保留的位置。
 2. 在 Chrome 打开 chrome://extensions/ 或在 Edge 打开 edge://extensions/，开启开发人员模式。
-3. 选择「加载已解压的扩展」，选中本包内含 manifest.json 的 extension 文件夹。
-4. 打开 https://foamfish01.github.io/OmniCopy/ ，按 Alt + Shift + X 或点击扩展图标，框选海报。
-5. 切换预览，校对表格或文字，按需复制或导出。按 Esc 退出。浏览器设置和内置 PDF 等页面受限。
-6. 可在扩展管理页打开「扩展程序选项」阅读使用指南。更新时替换文件并重新加载，卸载时移除扩展再删除文件夹。
+3. 点「加载已解压的扩展」，选中本包中包含 manifest.json 的 extension 文件夹。
+4. 打开 https://foamfish01.github.io/OmniCopy/#demo ，按 Alt + Shift + X 或点扩展图标，框选海报。
+5. 切到「表格」勾选需要的列，点单元格编辑，复制或导出 XLSX、CSV。也可切到图片、链接或文字。
+   按 Esc 退出。浏览器设置、扩展商店、内置 PDF 阅读器等页面受限。
 
-仅需直接复制或导出时，不用安装 Windows 助手。
-要按窗口智能粘贴或识别图片里的文字和简单表格，请下载 Windows 版，运行 OmniCopy.exe，进入「浏览器扩展」点「安装助手」。
-如已加载此扩展，无需再次加载。请在扩展选项中点「测试连接」。
-隐私说明见 https://foamfish01.github.io/OmniCopy/privacy.html
+跨页收集
+切到要保存的结果，修改文字、勾选列或选择图片后点「加入收集夹」。换页继续框选。
+按 Alt + Shift + C 或点「收集夹」，搜索站点或内容。选择多份表格，确认表头，按列名对齐后导出。
+可按需去重、附来源站点。混选图片和文字等不同类型时，可一次下载 ZIP。
+收集夹会把主动加入的内容和来源域名保存在当前浏览器配置中，重启后仍在。隐身窗口禁用。
+可「删除所选」或「清空收集夹」。删除和卸载前请先导出重要资料。
+
+向下截长图
+框出需要的宽度，到「截图」点「向下截长图」。从选区上沿开始向下滚动，保持当前标签页可见。
+按 Esc 可取消。结束后会尝试回到原位置。可复制、保存 PNG 或加入收集夹。
+最多截取 16 屏、16,000 像素高或 1,600 万像素，以先达到的限制为准。动态列表、吸顶栏可能错位。
+
+Windows 可选功能
+如需网页 OCR 或按目标窗口智能粘贴，运行 Windows 版 OmniCopy.exe，点「浏览器扩展」→「安装助手」。
+本扩展无需重复加载。可在扩展选项里点「测试连接」。网页框选时按住 Ctrl 松开鼠标会启动智能粘贴。
+就绪后切到目标窗口，稍候按 Ctrl + V。此功能会替换剪贴板，再复制其他内容或双击托盘图标即可结束。
+
+更新与移除
+更新时替换原目录中的扩展文件，再到扩展管理页重新加载。卸载时先移除扩展，再删除文件夹。
+如果安装过 Windows 助手，可在 Windows 版的「浏览器扩展」里点「卸载助手」。
+
+本地拼图和遮挡工具 https://foamfish01.github.io/OmniCopy/studio.html
+隐私说明 https://foamfish01.github.io/OmniCopy/privacy.html

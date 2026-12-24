@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="在浏览器本地拼接截图、去除重叠、裁边和遮挡隐私内容，原尺寸导出 PNG。">
+  <title>截图工作台 · OmniCopy</title>
+  <link rel="icon" href="art/icon.png">
+  <link rel="preload" as="font" href="MiSans-Medium.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="symbols">
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="duplicate" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="reverse" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M5 10h10a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="mask" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M4 16v4h4M16 20h4v-4"/><rect fill="currentColor" x="7" y="9" width="10" height="6" rx="1"/></symbol>
+    <symbol id="v-stack" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/></symbol>
+    <symbol id="drag" viewBox="0 0 24 24"><path stroke-width="3.7" d="M8 5h.1M16 5h.1M8 12h.1M16 12h.1M8 19h.1M16 19h.1"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="overlap" viewBox="0 0 24 24"><path d="M4 9V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M3 12h3m4 0h4m4 0h3"/></symbol>
+    <symbol id="crop" viewBox="0 0 24 24"><path d="M6 3v15h15M3 6h15v15"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="./" title="返回 OmniCopy 首页"><img src="art/icon.png" width="34" height="34" alt="">OmniCopy</a>
+    <h1>截图工作台</h1>
+    <span class="safe"><svg><use href="#lock"/></svg>只在本机处理</span>
+    <div class="outputs" hidden>
+      <button id="copy"><svg><use href="#duplicate"/></svg>复制图片</button>
+      <button id="save-png" class="primary"><svg><use href="#save"/></svg>保存 PNG</button>
+    </div>
+  </header>
+  <main>
+    <input type="file" multiple accept="image/png,image/jpeg,image/webp" id="files" hidden>
+    <section class="welcome glass" aria-label="导入截图">
+      <div class="postcards" aria-hidden="true">
+        <img src="art/forest.svg" alt=""><img src="art/dune.svg" alt=""><img src="art/bay.svg" alt="">
+      </div>
+      <h2>把截图拖到这里</h2>
+      <p>拼接长图，裁掉重叠，遮住隐私。</p>
+      <div class="row">
+        <button class="primary" id="browse"><svg><use href="#plus"/></svg>选择图片</button>
+        <button id="sample">试用示例</button>
+      </div>
+      <p class="formats">也可以直接粘贴图片 <kbd>Ctrl + V</kbd><br>支持 PNG、JPEG、WebP，最多 24 张</p>
+    </section>
+    <section class="editor" hidden aria-label="图片编辑">
+      <div class="work glass">
+        <div class="tools">
+          <button id="add"><svg><use href="#plus"/></svg>加图</button>
+          <button class="icon" id="undo" title="撤销 Ctrl + Z" aria-label="撤销"><svg><use href="#reverse"/></svg></button>
+          <button class="icon" id="redo" title="重做 Ctrl + Shift + Z" aria-label="重做"><svg class="flip"><use href="#reverse"/></svg></button>
+          <span class="rule"></span>
+          <button id="redact" aria-pressed="false" title="在图片上拖动，覆盖私密信息"><svg><use href="#mask"/></svg>遮挡</button>
+          <button id="zoom" title="切换原始像素和适应画布" aria-pressed="false">1∶1</button>
+        </div>
+        <div class="viewport" tabindex="0" aria-label="图片预览，可滚动">
+          <div class="sheet">
+            <canvas id="preview" aria-label="合成图"></canvas>
+            <div id="rubber" hidden></div>
+          </div>
+        </div>
+        <div class="info">
+          <output id="dimensions"></output>
+          <span id="hint"></span>
+        </div>
+      </div>
+      <aside class="glass">
+        <div class="controls">
+          <div class="pair">
+            <h2>拼接</h2>
+            <div class="segments">
+              <button id="vertical" aria-pressed="true"><svg><use href="#v-stack"/></svg>纵向</button>
+              <button id="horizontal" aria-pressed="false"><svg class="turn"><use href="#v-stack"/></svg>横向</button>
+            </div>
+          </div>
+          <div class="pair dial">
+            <label for="space">间距</label>
+            <input id="space" type="range" min="0" max="80" value="0">
+            <output for="space" id="gap">0 px</output>
+          </div>
+          <button id="dedup" title="仅裁掉相邻截图中精确匹配的边缘"><svg><use href="#overlap"/></svg>自动去重叠</button>
+        </div>
+        <div class="queue">
+          <div class="pair"><h2 id="count">图片</h2><button class="text" id="clear">清空</button></div>
+          <ol id="items" aria-label="图片顺序"></ol>
+        </div>
+        <div class="trim">
+          <div class="pair">
+            <h2><svg><use href="#crop"/></svg><span id="trim-name">裁边</span></h2>
+            <button class="text" id="restore">恢复裁边</button>
+          </div>
+          <div class="inputs">
+            <label>上<input id="top" type="number" inputmode="numeric" min="0" step="1"></label>
+            <label>下<input id="bottom" type="number" inputmode="numeric" min="0" step="1"></label>
+            <label>左<input id="left" type="number" inputmode="numeric" min="0" step="1"></label>
+            <label>右<input id="right" type="number" inputmode="numeric" min="0" step="1"></label>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <template id="item">
+    <li>
+      <span class="handle" aria-hidden="true" title="拖动排序"><svg><use href="#drag"/></svg></span>
+      <button class="select"><canvas width="76" height="76"></canvas><span><b></b><small></small></span></button>
+      <button class="icon before" title="前移" aria-label="前移"><svg><use href="#up"/></svg></button>
+      <button class="icon after" title="后移" aria-label="后移"><svg class="down"><use href="#up"/></svg></button>
+      <button class="icon remove" title="移除" aria-label="移除"><svg><use href="#trash"/></svg></button>
+    </li>
+  </template>
+  <footer><span>刷新会清空本次编辑，请先保存结果。</span><a href="privacy.html">隐私说明</a><a href="https://hyperos.mi.com/font/zh/download/" target="_blank" rel="noopener">字体 MiSans</a></footer>
+  <div id="notice" role="status" hidden></div>
+  <div id="drop" hidden>松开鼠标，添加图片</div>
+  <dialog id="confirm">
+    <h2>清空工作台？</h2>
+    <p>本次编辑将被清除，原文件会保留。</p>
+    <form method="dialog" class="row">
+      <button value="cancel" autofocus>取消</button><button class="primary" value="clear">清空图片</button>
+    </form>
+  </dialog>
+</body>
+</html>

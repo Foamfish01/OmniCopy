@@ -1,5 +1,15 @@
 # 版本记录
 
+## [0.3.0 · 公开测试版](https://github.com/Foamfish01/OmniCopy/releases/tag/v0.3.0)
+
+- 桌面框选预先转换像素格式，合并重叠提示区域，减少高分辨率拖动时的重绘开销。
+- Windows 桌面框选新增两种松开鼠标的操作。按住 Ctrl 直接复制截图，按住 Shift 置顶贴图。主窗支持 Ctrl + V 粘贴图片或文件、Ctrl + O 打开图片和 PDF。
+- 结果页新增裁剪、实色遮挡、画框、箭头和高亮。「查找遮挡」按关键词或手机号、邮箱和证件长号查找本机识别结果，可一次撤销整批遮挡。OCR 可能漏项，分享前请核对。置顶贴图支持移动、缩放和透明度切换。
+- 新增批量识别。图片和 PDF 可逐页校对、搜索、调整顺序，合并导出 XLSX、CSV 或 TXT。单次桌面识别也能导出 XLSX。
+- Chrome 和 Edge 扩展新增本机收集夹。按 Alt + Shift + C 查看跨页保存的内容，按列名合并表格、去重并保留来源站点，或把多种内容打包为 ZIP。
+- 扩展支持从选区上沿向下滚动截长图，完成后可复制、保存 PNG 或加入收集夹。
+- 新增[截图工作台](https://foamfish01.github.io/OmniCopy/studio.html)。在浏览器本地拼接、裁边、去除重叠或遮挡敏感内容，按原尺寸复制或下载 PNG。
+
 ## [0.2.0 · 公开测试版](https://github.com/Foamfish01/OmniCopy/releases/tag/v0.2.0)
 
 - Windows 主窗和识别结果页改用支持按显示器缩放的 WPF 界面。统一使用 MiSans Medium，新增磨砂面板和玻璃高光。

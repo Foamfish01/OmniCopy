@@ -4,9 +4,13 @@
     for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
     return n >>> 0;
   });
-  function checksum(data) {
+  async function checksum(blob) {
     let crc = -1;
-    for (const x of data) crc = table[(crc ^ x) & 255] ^ (crc >>> 8);
+    const chunk = 1024 * 1024;
+    for (let offset = 0; offset < blob.size; offset += chunk) {
+      const data = new Uint8Array(await blob.slice(offset, offset + chunk).arrayBuffer());
+      for (const x of data) crc = table[(crc ^ x) & 255] ^ (crc >>> 8);
+    }
     return (crc ^ -1) >>> 0;
   }
   globalThis.omniZip = async (entries) => {
@@ -15,9 +19,8 @@
     let offset = 0,
       total = 0;
     for (const { name, blob } of entries) {
-      const label = new TextEncoder().encode(name),
-        bytes = new Uint8Array(await blob.arrayBuffer());
-      const sum = checksum(bytes);
+      const label = new TextEncoder().encode(name);
+      const sum = await checksum(blob);
       for (const central of [false, true]) {
         const h = new Uint8Array(central ? 46 : 30),
           view = new DataView(h.buffer);
@@ -33,15 +36,19 @@
         u16(d + 2, 0x800);
         u16(d + 8, 33);
         u32(d + 10, sum);
-        u32(d + 14, bytes.length);
-        u32(d + 18, bytes.length);
+        u32(d + 14, blob.size);
+        u32(d + 18, blob.size);
         u16(d + 22, label.length);
         if (central) {
           index.push(h, label);
           total += h.length + label.length;
-        } else local.push(h, label, bytes);
+        } else {
+          // Keep the original immutable Blob. The temporary checksum buffer can be
+          // reclaimed immediately, even for archives containing many large images.
+          local.push(h, label, blob);
+        }
       }
-      offset += 30 + label.length + bytes.length;
+      offset += 30 + label.length + blob.size;
     }
     const end = new DataView(new ArrayBuffer(22));
     end.setUint32(0, 0x06054b50, true);
@@ -134,39 +141,48 @@
     const widths = [],
       urlRefs = [],
       urlMap = [];
-    const records = rows
-      .map((row, index) => {
-        const cells = row
-          .map((raw, i) => {
-            const v = String(raw),
-              ref = col(i) + (index + 1);
-            widths[i] = Math.max(widths[i] || 13, Math.min(54, 4 + v.replace(/[^\x00-\xff]/g, 'aa').length));
-            const title = header && index === 0;
-            if (!title && /^-?(0|[1-9]\d*)(\.\d+)?$/.test(v) && v.replace(/\D/g, '').length <= 15) {
-              return '<c r="' + ref + '"><v>' + v + '</v></c>';
-            }
-            let style = title ? 1 : 0;
-            if (!title && /^https?:\/\/[^\s<>"]+$/i.test(v) && v.length < 2048) {
-              const id = urlRefs.length + 1;
-              urlRefs.push('<hyperlink ref="' + ref + '" r:id="rId' + id + '"/>');
-              urlMap.push(relation(id, 'hyperlink', v, 'TargetMode="External"'));
-              style = 2;
-            }
-            const content = escape(v).replace(/_x([a-f\d]{4})_/gi, '_x005F_x$1_');
-            return (
-              '<c r="' +
-              ref +
-              '" s="' +
-              style +
-              '" t="inlineStr"><is><t xml:space="preserve">' +
-              content +
-              '</t></is></c>'
-            );
-          })
-          .join('');
-        return '<row r="' + (index + 1) + '" ht="22" customHeight="1">' + cells + '</row>';
-      })
-      .join('');
+    // Escape rows in batches to avoid holding both a large UTF-16 XML string
+    // and its encoded copy for the entire workbook.
+    const records = [];
+    let batch = [],
+      size = 0;
+    rows.forEach((row, index) => {
+      const cells = row
+        .map((raw, i) => {
+          const v = String(raw),
+            ref = col(i) + (index + 1);
+          widths[i] = Math.max(widths[i] || 13, Math.min(54, 4 + v.replace(/[^\x00-\xff]/g, 'aa').length));
+          const title = header && index === 0;
+          if (!title && /^-?(0|[1-9]\d*)(\.\d+)?$/.test(v) && v.replace(/\D/g, '').length <= 15) {
+            return '<c r="' + ref + '"><v>' + v + '</v></c>';
+          }
+          let style = title ? 1 : 0;
+          if (!title && /^https?:\/\/[^\s<>"]+$/i.test(v) && v.length < 2048) {
+            const id = urlRefs.length + 1;
+            urlRefs.push('<hyperlink ref="' + ref + '" r:id="rId' + id + '"/>');
+            urlMap.push(relation(id, 'hyperlink', v, 'TargetMode="External"'));
+            style = 2;
+          }
+          const content = escape(v).replace(/_x([a-f\d]{4})_/gi, '_x005F_x$1_');
+          return (
+            '<c r="' +
+            ref +
+            '" s="' +
+            style +
+            '" t="inlineStr"><is><t xml:space="preserve">' +
+            content +
+            '</t></is></c>'
+          );
+        })
+        .join('');
+      batch.push('<row r="' + (index + 1) + '" ht="22" customHeight="1">' + cells + '</row>');
+      size += cells.length;
+      if (size >= 524288 || index === rows.length - 1) {
+        records.push(new Blob(batch));
+        batch = [];
+        size = 0;
+      }
+    });
     const pane = header ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : '';
     const columns = widths
       .map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>')
@@ -174,24 +190,26 @@
     if (urlMap.length) include('xl/worksheets/_rels/sheet1.xml.rels', links(urlMap.join('')));
     include(
       'xl/worksheets/sheet1.xml',
-      '<worksheet xmlns="' +
-        xml +
-        '" xmlns:r="' +
-        rel +
-        '">' +
-        '<sheetViews><sheetView workbookViewId="0">' +
-        pane +
-        '</sheetView></sheetViews><cols>' +
-        columns +
-        '</cols>' +
-        '<sheetData>' +
-        records +
+      new Blob([
+        '<worksheet xmlns="' +
+          xml +
+          '" xmlns:r="' +
+          rel +
+          '">' +
+          '<sheetViews><sheetView workbookViewId="0">' +
+          pane +
+          '</sheetView></sheetViews><cols>' +
+          columns +
+          '</cols>' +
+          '<sheetData>',
+        ...records,
         '</sheetData>' +
-        (header && rows.length > 1
-          ? '<autoFilter ref="A1:' + col(widths.length - 1) + rows.length + '"/>'
-          : '') +
-        (urlRefs.length ? '<hyperlinks>' + urlRefs.join('') + '</hyperlinks>' : '') +
-        '</worksheet>'
+          (header && rows.length > 1
+            ? '<autoFilter ref="A1:' + col(widths.length - 1) + rows.length + '"/>'
+            : '') +
+          (urlRefs.length ? '<hyperlinks>' + urlRefs.join('') + '</hyperlinks>' : '') +
+          '</worksheet>',
+      ])
     );
     return new Blob([await globalThis.omniZip(files)], { type: type + 'sheet' });
   };

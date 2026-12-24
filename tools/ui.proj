@@ -3,6 +3,8 @@
   <ItemGroup>
     <Reference Include="$(MSBuildToolsPath)\mscorlib.dll;$(MSBuildToolsPath)\System.dll;$(MSBuildToolsPath)\System.Xaml.dll;$(MSBuildToolsPath)\WPF\WindowsBase.dll;$(MSBuildToolsPath)\WPF\PresentationCore.dll;$(MSBuildToolsPath)\WPF\PresentationFramework.dll" />
     <Page Include="..\native\Shell.xaml"><Link>Shell.xaml</Link></Page>
+    <Page Include="..\native\Batch.xaml"><Link>Batch.xaml</Link></Page>
+    <Page Include="..\native\Markup.xaml"><Link>Markup.xaml</Link></Page>
   </ItemGroup>
   <Target Name="Compile">
     <MarkupCompilePass1 Language="C#" LanguageSourceExtension=".cs" PageMarkup="@(Page)"

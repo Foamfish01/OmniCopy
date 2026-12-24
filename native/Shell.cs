@@ -87,9 +87,9 @@ namespace OmniCopy {
                                            ResizeBorderThickness = new Thickness(0),
                                            CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false });
             // Preserve the layout on small screens without raster-scaling the text.
-            if (Window.Height < 458 || Window.Width < (result ? 530 : 460)) {
+            if (Window.Height < 458 || Window.Width < (result ? 610 : 460)) {
                 Root.MinHeight = 458;
-                Root.MinWidth = result ? 530 : 460;
+                Root.MinWidth = result ? 610 : 460;
                 Window.Content =
                     new ScrollViewer { Content = Root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                                        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -113,8 +113,8 @@ namespace OmniCopy {
             Get<Grid>("Result").Visibility = result ? Visibility.Visible : Visibility.Collapsed;
             Get<Grid>("Home").Visibility = result ? Visibility.Collapsed : Visibility.Visible;
             if (Animate) {
-                foreach (var name in new[] { "Browser", "Capture", "Install", "CopyPath", "CopyShot", "Copy",
-                                             "Save", "Read" }) {
+                foreach (var name in new[] { "Browser", "Capture", "BatchOpen", "Install", "CopyPath",
+                                             "CopyShot", "Copy", "Save", "Read" }) {
                     var button = Get<Button>(name);
                     var offset = new TranslateTransform();
                     button.RenderTransform = offset;
@@ -181,6 +181,14 @@ namespace OmniCopy {
             Window.Closing += (s, e) => ReleaseKey();
             Window.ContentRendered += (s, e) => Reveal(Get<Grid>("Intro"));
             Window.PreviewKeyDown += (s, e) => {
+                if (Keyboard.Modifiers == ModifierKeys.Control && (e.Key == Key.O || e.Key == Key.V) &&
+                    Get<Grid>("Home").IsVisible) {
+                    e.Handled = true;
+                    if (!e.IsRepeat)
+                        Get<Button>(e.Key == Key.O ? "BatchOpen" : "Paste")
+                            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    return;
+                }
                 if (e.Key == Key.Escape && Get<StackPanel>("InstallPane").IsVisible) {
                     OpenBrowser(false);
                     e.Handled = true;
@@ -211,6 +219,50 @@ namespace OmniCopy {
             };
             key.Unchecked += (s, e) => ReleaseKey();
             Bind("Capture", StartCapture);
+            Bind("BatchOpen", () => Batch.Open(Window, null));
+            Bind("Paste", () => {
+                if (Clipboard.ContainsFileDropList()) {
+                    var paths = Clipboard.GetFileDropList();
+                    var files = new string[paths.Count];
+                    paths.CopyTo(files, 0);
+                    Batch.Open(Window, files);
+                    return;
+                }
+                var image = Clipboard.GetImage();
+                if (image == null) {
+                    Notify("剪贴板没有图片，请先复制图片或文件。");
+                    return;
+                }
+                var result = new DesktopResult(Photos.Opaque(image));
+                result.Window.Owner = Window;
+                result.Window.ShowDialog();
+                if (result.Pinned != null)
+                    PinnedPhoto.Open(result.Pinned, Window.FontFamily);
+            });
+            Window.AllowDrop = true;
+            var drop = Get<Border>("DropHere");
+            Window.PreviewDragOver += (s, e) => {
+                bool accept = !picking && e.Data.GetDataPresent(DataFormats.FileDrop);
+                drop.Visibility = accept ? Visibility.Visible : Visibility.Collapsed;
+                e.Effects = accept ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+            };
+            Window.PreviewDragLeave += (s, e) => drop.Visibility = Visibility.Collapsed;
+            Window.PreviewDrop += (s, e) => {
+                drop.Visibility = Visibility.Collapsed;
+                e.Handled = true;
+                var paths = e.Data.GetData(DataFormats.FileDrop) as string[];
+                if (!picking && paths != null && paths.Length != 0)
+                    Window.Dispatcher.BeginInvoke(new Action(() => {
+                        if (closed || picking || !Window.IsEnabled)
+                            return;
+                        try {
+                            Batch.Open(Window, paths);
+                        } catch (Exception ex) {
+                            Notify(ex.Message);
+                        }
+                    }));
+            };
             Bind("Browser", () => OpenBrowser(true));
             Bind("Back", () => OpenBrowser(false));
             Bind("Install", () => {
@@ -284,23 +336,43 @@ namespace OmniCopy {
             bool minimized = Window.WindowState == WindowState.Minimized;
             Window.Hide();
             string error = null;
+            BitmapSource pin = null;
+            bool copied = false;
             try {
                 await Task.Delay(45);
                 if (closed)
                     return;
-                using (var image = DesktopPicker.Take()) {
-                    if (image != null)
-                        new DesktopResult(image).Window.ShowDialog();
+                AfterCapture action;
+                BitmapSource pixels;
+                using (var image = DesktopPicker.Take(out action)) {
+                    if (image == null)
+                        return;
+                    pixels = Photos.FromBitmap(image);
+                }
+                if (action == AfterCapture.Copy) {
+                    Clipboard.SetImage(pixels);
+                    copied = true;
+                } else if (action == AfterCapture.Pin)
+                    pin = pixels;
+                else {
+                    var result = new DesktopResult(pixels);
+                    result.Window.ShowDialog();
+                    pin = result.Pinned;
                 }
             } catch (Exception) {
                 error = "框选未完成。请确认桌面可用，再试一个较小的区域。";
             } finally {
                 picking = false;
                 if (!closed) {
-                    Window.WindowState = minimized ? WindowState.Minimized : WindowState.Normal;
+                    Window.WindowState =
+                        (minimized || pin != null) ? WindowState.Minimized : WindowState.Normal;
                     Window.Show();
-                    if (!minimized)
+                    if (!minimized && pin == null)
                         Window.Activate();
+                    if (pin != null)
+                        PinnedPhoto.Open(pin, Window.FontFamily);
+                    if (copied)
+                        Notify("已复制截图");
                     if (error != null)
                         Notify(error);
                 }

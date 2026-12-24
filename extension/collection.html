@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收集夹 · OmniCopy</title>
+<link rel="icon" href="icons/48.png">
+<script defer src="shelf.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="zip.js"></script>
+<script defer src="collection.js"></script>
+<style>
+@font-face{font-family:OmniMi;src:url("MiSans-Medium.ttf") format("truetype");font-display:swap;font-weight:100 900}
+:root{color-scheme:light dark;--ink:light-dark(#122b51,#edf5ff);--dim:light-dark(#476283,#b1c8e5);--blue:light-dark(#1454d4,#a7caff);
+ --bg:light-dark(#eef5ff,#0a172b);--paper:light-dark(#ffffffd4,#142642df);--line:light-dark(#193c6c1a,#d6e6ff26);
+ --glass:light-dark(#ffffff85,#1a365582);--edge:light-dark(#ffffffeb,#f1fdff25);--well:light-dark(#f8fbff,#14253e);
+ --select:light-dark(#e2efffd9,#204981);--danger:light-dark(#af2b48,#ff9caa)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:14px/1.6 OmniMi,"MiSans","Segoe UI","Microsoft YaHei UI",sans-serif;
+ background:radial-gradient(ellipse 46% 64% at 85% 4%,#6391ff48,transparent),radial-gradient(ellipse 33% 45% at 58% 60%,#00e4ff29,transparent),
+ radial-gradient(ellipse 48% 62% at 24% 5%,#6ad8ff2b,transparent),var(--bg);background-attachment:fixed}
+main{width:min(1360px,94%);margin:0 auto;padding:25px 0}
+header,.rail,.bar,.options,.controls,footer,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin-bottom:28px}header strong{font-size:22px;letter-spacing:-1px}header img{border-radius:10px}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.05em}h2{font-size:19px}
+p,.muted,footer,.options{color:var(--dim)}.push{margin-left:auto}.title{margin-bottom:18px}.title p{font-size:14px}
+button,select,.action{font:inherit;color:inherit;padding:8px 14px;border-radius:25px;background:var(--paper);border:1px solid var(--edge);
+ cursor:pointer;box-shadow:0 3px 10px #16377a09;transition:background .2s,color .2s,transform .18s,box-shadow .2s}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button:hover:not(:disabled),.action:hover,select:hover{color:var(--blue);transform:translateY(-1px);box-shadow:0 4px 14px #1c438315;text-decoration:none}
+button:active:not(:disabled){transform:scale(.98)}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.primary,.primary:hover:not(:disabled){background:linear-gradient(#4389ff,#175ff0 45%,#194bd2);border-color:#3672e2;color:white;
+ box-shadow:inset 0 2px 3px #ffffff65,0 6px 13px #1458eb2e}
+.danger{color:var(--danger)}button.ghost{background:none;border-color:transparent;box-shadow:none;padding:6px 7px}
+input[type=checkbox]{margin:0;width:16px;height:16px;accent-color:#2067ed;cursor:pointer;flex-shrink:0}
+input[type=search]{min-width:0;width:100%;background:var(--well);border:1px solid var(--line);font:inherit;color:var(--ink);padding:10px 14px;border-radius:16px}
+label{cursor:pointer;display:flex;gap:8px;align-items:center}
+.rail{background:var(--glass);border:1px solid var(--edge);padding:4px;gap:3px;border-radius:24px}
+.rail button{background:none;box-shadow:none;border-color:transparent;padding:6px 16px;color:var(--dim)}
+.rail button[aria-pressed=true]{background:var(--paper);color:var(--blue);box-shadow:0 3px 9px #17398017}
+.workspace{display:grid;grid-template-columns:minmax(282px,30%) minmax(0,1fr);gap:19px}
+.panel,dialog{background:var(--glass);border:1px solid var(--edge);border-radius:26px;box-shadow:inset 0 2px 4px var(--edge),0 14px 45px #1238730d;
+ backdrop-filter:blur(23px) saturate(150%);padding:18px;min-width:0}
+.workspace>.panel{display:flex;flex-direction:column;height:clamp(490px,calc(100vh - 280px),840px)}
+.bar{font-size:13px;justify-content:space-between;margin:10px 0;gap:5px}
+#list,#preview{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+#list{padding:2px}#list>label{padding:11px 10px;gap:12px;border-radius:16px;border:1px solid transparent;transition:background .2s}
+#list>label+label{margin-top:5px}#list>label:hover{background:var(--paper)}
+#list>label:has(input:checked){background:var(--select);border-color:var(--edge)}
+#list span{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .detail{font-size:12px;color:var(--dim);margin-top:3px}
+.empty{margin:2.5em auto;text-align:center;color:var(--dim);overflow-wrap:anywhere}
+#clear{align-self:flex-start;margin-top:10px}#result{padding:23px}
+.options{font-size:13px;margin:15px 0;gap:16px}.options select{padding:5px 9px}
+#preview{background:var(--well);border:1px solid var(--line);border-radius:16px}
+#preview section{padding:15px;min-width:0}#preview section+section{border-top:1px solid var(--line)}
+#preview h3{font-size:14px;color:var(--dim);margin:0 0 10px}#preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.sheet{max-width:100%;overflow:auto;scrollbar-width:thin}table{border-spacing:0;background:var(--paper);min-width:100%;text-align:left}
+th,td{border:solid var(--line);border-width:0 1px 1px 0;padding:9px 12px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+th{color:var(--blue);background:var(--select)}#preview .note{font-size:13px;padding-top:12px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:10px}
+.photos img{width:100%;height:153px;object-fit:contain;border-radius:10px;background:var(--paper);border:1px solid var(--line)}
+#summary,#status{font-size:13px}#status{margin:10px 0 0;color:var(--blue);overflow-wrap:anywhere}#status:empty{display:none}#status.error{color:var(--danger)}
+.controls{margin-top:18px;gap:8px}.controls button{min-width:99px}
+footer{font-size:13px;margin-top:20px}
+dialog{width:min(410px,92%);color:inherit;background:var(--paper);padding:24px}
+dialog::backdrop{background:#041a454d;backdrop-filter:blur(5px)}dialog p{margin:8px 0 22px}
+#empty{display:grid;min-height:410px;place-items:center;text-align:center}
+#empty h2{font-size:25px;margin:18px auto 8px}#empty img{width:56px}#empty p{max-width:34em;margin:0 auto 26px}
+@media(max-width:920px){.workspace{grid-template-columns:1fr}.workspace>.panel:first-child{height:320px}.title .rail{margin-left:0}.workspace>.panel:last-child{height:600px}}
+@media(max-width:540px){main{width:94%}.panel,#result{padding:13px}.rail{width:100%}.rail button{flex:1;padding:6px 4px;font-size:13px}
+header{gap:7px;margin-bottom:19px}header strong{font-size:19px}header .muted{display:none}.controls{gap:6px}.controls button{padding:8px 10px;min-width:0}
+#summary{margin-left:0;width:100%}.options{gap:10px}.options label:first-child{width:100%}footer .push{margin-left:0}}
+@media(max-width:440px){.controls{display:grid;grid-template-columns:1fr 1fr}.controls button{margin:0}.controls:has(#archive.primary){grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.panel,dialog{background:var(--well);backdrop-filter:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img width="33" height="33" src="icons/48.png" alt=""><strong>OmniCopy</strong>
+    <span class="muted">本机收集夹</span><a class="action push" href="help.html">使用指南</a>
+  </header>
+  <div class="line title">
+    <div><h1>收集夹</h1><p id="capacity">正在读取本机内容…</p></div>
+    <nav class="rail push" aria-label="内容类型" hidden>
+      <button data-filter="all" aria-pressed="true">全部</button>
+      <button data-filter="rows" aria-pressed="false">表格</button>
+      <button data-filter="links" aria-pressed="false">链接</button>
+      <button data-filter="text" aria-pressed="false">文字</button>
+      <button data-filter="images" aria-pressed="false">图片</button>
+    </nav>
+  </div>
+  <section id="empty" class="panel" hidden><div>
+    <img src="icons/128.png" alt="">
+    <h2>从第一次框选开始</h2>
+    <p>在网页中框选一块内容，切到表格、链接、文字或图片，再点「加入收集夹」。多页内容可以在这里合并导出。</p>
+    <a class="action" href="https://foamfish01.github.io/OmniCopy/#demo" target="_blank" rel="noreferrer">在示例网页试试 ↗</a>
+  </div></section>
+  <div class="workspace" hidden>
+    <aside class="panel">
+      <input type="search" id="search" aria-label="搜索收集项目" placeholder="搜索文字或站点">
+      <div class="bar">
+        <label><input type="checkbox" id="all">全选当前列表</label>
+        <button class="ghost danger" id="remove">删除所选</button>
+      </div>
+      <div id="list"></div>
+      <button class="ghost danger" id="clear">清空收集夹</button>
+    </aside>
+    <section class="panel" id="result">
+      <div class="line"><h2>导出预览</h2><span class="push muted" id="summary"></span></div>
+      <div class="options">
+        <label id="header-option">表头<select aria-label="表头处理" id="header">
+          <option value="auto">自动识别</option><option value="yes">每份首行是表头</option><option value="no">保留全部原始行</option>
+        </select></label>
+        <label id="unique-option"><input type="checkbox" id="unique">去重</label>
+        <label id="source-option"><input type="checkbox" id="source">附来源站点</label>
+      </div>
+      <div id="preview"></div>
+      <div class="controls">
+        <button id="copy" hidden>复制</button>
+        <button id="csv" hidden>保存 CSV</button>
+        <button id="archive" class="push">打包 ZIP</button>
+        <button id="export" class="primary">合并 XLSX</button>
+      </div>
+    </section>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <footer>
+    <span>仅保存在此浏览器，不会自动上传。请及时导出备份，删除后无法恢复。</span>
+    <span class="push">字体 <a href="https://hyperos.mi.com/font/zh/download/" target="_blank" rel="noreferrer">MiSans</a></span>
+  </footer>
+</main>
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title">删除收集内容？</h2><p id="question"></p>
+    <div class="line"><button value="cancel" autofocus>取消</button><button class="push danger" value="delete">确认删除</button></div>
+  </form>
+</dialog>
+</body></html>

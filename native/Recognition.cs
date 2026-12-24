@@ -152,14 +152,19 @@ namespace OmniCopy {
             var result = Wait(engine.RecognizeAsync(bitmap));
             var lines = result.Lines.Select(line => OcrLayout.Join(line.Text));
             var text = string.Join("\n", lines);
-            var words = result.Lines.SelectMany(line => line.Words)
-                            .Select(word => {
-                                var r = word.BoundingRect;
-                                return new OcrLayout.Word(word.Text, r.X, r.Y, r.Width, r.Height);
-                            })
-                            .ToArray();
+            var layout =
+                result.Lines
+                    .Select(line => line.Words
+                                        .Select(word => {
+                                            var r = word.BoundingRect;
+                                            return new OcrLayout.Word(word.Text, r.X, r.Y, r.Width, r.Height);
+                                        })
+                                        .ToArray())
+                    .ToArray();
+            var words = layout.SelectMany(line => line).ToArray();
             glyphHeight = words.Length == 0 ? 0 : words.Average(word => word.Height);
-            return new Reading(text.Substring(0, Math.Min(text.Length, 90000)), OcrLayout.Detect(words));
+            return new Reading(text.Substring(0, Math.Min(text.Length, 90000)), OcrLayout.Detect(words), layout,
+                               bitmap.PixelWidth, bitmap.PixelHeight);
         }
     }
 }
